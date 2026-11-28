@@ -173,12 +173,16 @@ class TronPickBot:
             if uname:
                 self.display_name = uname.group(1).strip()
 
+            # Timer: faqat sahifada topilsa yangilaymiz, aks holda mavjudni saqlaymiz
             tmr = (
                 re.search(r'show_countdown_clock\((\d+)\)', res.text) or
                 re.search(r'var\s+autocontrol\s*=\s*(\d+);', res.text) or
                 re.search(r'countDownDate\s*=\s*(\d+);', res.text)
             )
-            self.target_timestamp = int(time.time()) + int(tmr.group(1)) if tmr else int(time.time()) + 3600
+            if tmr:
+                self.target_timestamp = int(time.time()) + int(tmr.group(1))
+            elif self.target_timestamp == 0:
+                self.target_timestamp = int(time.time()) + 3600
             return True
         except Exception:
             return False
@@ -233,12 +237,12 @@ DATA_FILE  = "users.json"
 TOKENS:     dict[str, str]                          = {}
 _data_lock = threading.Lock()
 
-user_bots:   dict[str, dict[str, TronPickBot]]      = {}
-user_state:  dict[str, list[dict[str, Any]]]         = {}
-ws_pool:     dict[str, set[WebSocket]]               = {}
-state_locks: dict[str, threading.Lock]               = {}
+user_bots:    dict[str, dict[str, TronPickBot]]     = {}
+user_state:   dict[str, list[dict[str, Any]]]       = {}
+ws_pool:      dict[str, set[WebSocket]]             = {}
+state_locks:  dict[str, threading.Lock]             = {}
+running_bots: dict[str, set[str]]                   = {}
 
-# Global event loop reference for safe cross-thread async communication
 _loop: asyncio.AbstractEventLoop = None
 
 @app.on_event("startup")
@@ -281,10 +285,11 @@ def _get_username(credentials: HTTPAuthorizationCredentials = Depends(security))
 
 def _ensure(username: str) -> None:
     if username not in user_bots:
-        user_bots[username]   = {}
-        user_state[username]  = []
-        ws_pool[username]     = set()
-        state_locks[username] = threading.Lock()
+        user_bots[username]    = {}
+        user_state[username]   = []
+        ws_pool[username]      = set()
+        state_locks[username]  = threading.Lock()
+        running_bots[username] = set()
 
 
 def _acc_index(username: str, name: str) -> int:
@@ -315,51 +320,83 @@ def _update_acc(username: str, name: str, **fields) -> None:
         return
     with state_locks[username]:
         user_state[username][idx].update(fields)
-    
+
     if _loop and _loop.is_running():
         asyncio.run_coroutine_threadsafe(_push(username), _loop)
 
 
 def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
-    bot = TronPickBot(
-        email=email, password=password, api_key=api_key,
-        status_callback=lambda s: _update_acc(username, email, status=s),
-    )
-    user_bots[username][email] = bot
+    # Bir akkaunt uchun faqat bitta bot ishlashi kafolatlanadi
+    with state_locks[username]:
+        if email in running_bots[username]:
+            return
+        running_bots[username].add(email)
 
-    _update_acc(username, email, status="INITIALIZING")
-    time.sleep(1)
+    try:
+        # Mavjud state'ni tekshiramiz — agar akkaunt allaqachon LOGGED IN bo'lsa,
+        # qayta login qilmaymiz, faqat mavjud sessiyani davom ettiramiz.
+        idx = _acc_index(username, email)
+        already_active = False
+        prev_target    = 0
+        prev_bot: TronPickBot | None = None
 
-    ok, _ = bot.login()
-    if not ok:
-        _update_acc(username, email, status="ERROR")
-        return
+        if idx != -1:
+            with state_locks[username]:
+                acc = user_state[username][idx]
+                already_active = acc.get("status") == "LOGGED IN"
+                prev_target    = int(time.time()) + int(acc.get("timeLeft", 0))
+            prev_bot = user_bots.get(username, {}).get(email)
 
-    bot.update_info()
-    time_left = max(0, bot.target_timestamp - int(time.time()))
-    _update_acc(
-        username, email,
-        status="LOGGED IN",
-        balance=bot.balance,
-        timeLeft=time_left,
-        displayName=bot.display_name or "",
-    )
+        # Agar oldingi bot obyekti tirik bo'lsa va status LOGGED IN bo'lsa —
+        # shu botni qayta ishlatamiz (sessiya saqlanadi, timer reset bo'lmaydi)
+        if already_active and prev_bot is not None:
+            bot = prev_bot
+        else:
+            bot = TronPickBot(
+                email=email, password=password, api_key=api_key,
+                status_callback=lambda s: _update_acc(username, email, status=s),
+            )
+            user_bots[username][email] = bot
 
-    while True:
-        current_time = int(time.time())
-        time_left = max(0, bot.target_timestamp - current_time)
-        _update_acc(username, email, timeLeft=time_left, balance=bot.balance)
-        
-        if time_left <= 0:
+            _update_acc(username, email, status="INITIALIZING")
+            time.sleep(1)
+            ok, _ = bot.login()
+            if not ok:
+                _update_acc(username, email, status="ERROR")
+                return
+
             bot.update_info()
-            if int(time.time()) >= bot.target_timestamp:
-                bot.claim()
-                time.sleep(2)
+            # Agar timer topilmasa, oldingi targetni ishlatamiz
+            if bot.target_timestamp == 0 and prev_target > int(time.time()):
+                bot.target_timestamp = prev_target
+
+        time_left = max(0, bot.target_timestamp - int(time.time()))
+        _update_acc(
+            username, email,
+            status="LOGGED IN",
+            balance=bot.balance,
+            timeLeft=time_left,
+            displayName=bot.display_name or "",
+        )
+
+        while True:
+            current_time = int(time.time())
+            time_left = max(0, bot.target_timestamp - current_time)
+            _update_acc(username, email, timeLeft=time_left, balance=bot.balance)
+
+            if time_left <= 0:
                 bot.update_info()
-            time_left = max(0, bot.target_timestamp - int(time.time()))
-            _update_acc(username, email, balance=bot.balance, timeLeft=time_left)
-        
-        time.sleep(1)
+                if int(time.time()) >= bot.target_timestamp:
+                    bot.claim()
+                    time.sleep(2)
+                    bot.update_info()
+                time_left = max(0, bot.target_timestamp - int(time.time()))
+                _update_acc(username, email, balance=bot.balance, timeLeft=time_left)
+
+            time.sleep(1)
+    finally:
+        with state_locks[username]:
+            running_bots[username].discard(email)
 
 
 def _boot_bots(username: str, accounts: list) -> None:
@@ -368,18 +405,24 @@ def _boot_bots(username: str, accounts: list) -> None:
         email, password, api_key = acc.get("name",""), acc.get("password",""), acc.get("api_key","")
         if not email or not password or not api_key:
             continue
-        if _acc_index(username, email) != -1:
-            continue
         with state_locks[username]:
-            user_state[username].append({
-                "name": email,
-                "password": password,
-                "balance": 0.000000,
-                "timeLeft": 3600,
-                "status": "PENDING",
-                "displayName": "",
-            })
-        threading.Thread(target=_run_bot, args=(username, email, password, api_key), daemon=True).start()
+            if email in running_bots[username]:
+                continue
+            existing = next((a for a in user_state[username] if a["name"] == email), None)
+            if existing is None:
+                user_state[username].append({
+                    "name": email,
+                    "password": password,
+                    "balance": 0.000000,
+                    "timeLeft": 3600,
+                    "status": "PENDING",
+                    "displayName": "",
+                })
+        threading.Thread(
+            target=_run_bot,
+            args=(username, email, password, api_key),
+            daemon=True,
+        ).start()
 
 
 @app.post("/api/register")
@@ -422,7 +465,7 @@ async def add_account(payload: dict, username: str = Depends(_get_username)):
     _ensure(username)
     if _acc_index(username, email) != -1:
         return {"ok": False, "error": "Bu akkaunt allaqachon qo'shilgan"}
-    
+
     with state_locks[username]:
         user_state[username].append({
             "name": email, "password": password,
@@ -436,7 +479,7 @@ async def add_account(payload: dict, username: str = Depends(_get_username)):
             accs.append({"name": email, "password": password, "api_key": api_key})
             data["users"][username]["accounts"] = accs
             _save_data(data)
-            
+
     threading.Thread(target=_run_bot, args=(username, email, password, api_key), daemon=True).start()
     asyncio.create_task(_push(username))
     return {"ok": True}
@@ -445,6 +488,12 @@ async def add_account(payload: dict, username: str = Depends(_get_username)):
 @app.get("/api/accounts")
 async def list_accounts(username: str = Depends(_get_username)):
     _ensure(username)
+    # Sahifa yangilanganda botlar ishga tushmagan bo'lsa, boot qilamiz
+    with _data_lock:
+        data = _load_data()
+    user = data["users"].get(username)
+    if user:
+        _boot_bots(username, user.get("accounts", []))
     with state_locks[username]:
         return {"accounts": list(user_state[username])}
 
@@ -464,12 +513,24 @@ async def update_account(payload: dict, username: str = Depends(_get_username)):
         acc["password"] = password
         _save_data(data)
     _ensure(username)
-    _update_acc(username, email, status="RESTARTING")
+    with state_locks[username]:
+        running_bots[username].discard(email)
+        user_state[username] = [
+            a for a in user_state[username] if a["name"] != email
+        ]
+    user_bots.get(username, {}).pop(email, None)
+    with state_locks[username]:
+        user_state[username].append({
+            "name": email, "password": password,
+            "balance": 0.000000, "timeLeft": 3600,
+            "status": "PENDING", "displayName": "",
+        })
     threading.Thread(
         target=_run_bot,
         args=(username, email, password, acc.get("api_key","")),
         daemon=True,
     ).start()
+    asyncio.create_task(_push(username))
     return {"ok": True}
 
 
@@ -489,6 +550,7 @@ async def delete_account(payload: dict, username: str = Depends(_get_username)):
     _ensure(username)
     with state_locks[username]:
         user_state[username] = [a for a in user_state[username] if a["name"] != email]
+        running_bots[username].discard(email)
     user_bots.get(username, {}).pop(email, None)
     asyncio.create_task(_push(username))
     return {"ok": True}

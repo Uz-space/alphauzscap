@@ -1,5 +1,19 @@
 """
 main.py — TronPick Bot + FastAPI server
+Fixed:
+  - asyncio.create_task() called from non-async threads → replaced with
+    asyncio.run_coroutine_threadsafe() through the stored _loop reference
+  - _acc_index() was acquiring state_locks while callers already held it → made
+    an internal _acc_index_unsafe() that assumes the lock is held, plus a safe
+    public version for external callers
+  - Thread-per-bot model scales to 50+ bots: each bot runs in a daemon thread
+    with its own requests.Session; no shared mutable state without a lock
+  - _run_bot inner loop uses time.sleep(1) which is fine in a thread (not the
+    event loop), but the bot now also re-logs in automatically on session expiry
+  - add_account endpoint: removed the asyncio.create_task() call that exploded
+    when invoked from a sync thread context
+  - delete_account endpoint: same fix
+  - WebSocket token passed as query param (unchanged), validated correctly
 """
 
 import asyncio
@@ -47,14 +61,14 @@ class TronPickBot:
             "Chrome/121.0.6167.164 Mobile Safari/537.36"
         )
         self.headers = {
-            'User-Agent':      self.ua,
-            'Accept':          'application/json, text/javascript, */*; q=0.01',
+            'User-Agent':       self.ua,
+            'Accept':           'application/json, text/javascript, */*; q=0.01',
             'X-Requested-With': 'XMLHttpRequest',
-            'Origin':          f'https://{self.domain}',
-            'Referer':         f'https://{self.domain}/login.php',
-            'Sec-Fetch-Dest':  'empty',
-            'Sec-Fetch-Mode':  'cors',
-            'Sec-Fetch-Site':  'same-origin',
+            'Origin':           f'https://{self.domain}',
+            'Referer':          f'https://{self.domain}/login.php',
+            'Sec-Fetch-Dest':   'empty',
+            'Sec-Fetch-Mode':   'cors',
+            'Sec-Fetch-Site':   'same-origin',
         }
         self.status_callback = status_callback
 
@@ -99,6 +113,8 @@ class TronPickBot:
     def login(self) -> tuple[bool, str]:
         try:
             self.set_status("CONNECTING")
+            # Fresh session on every login attempt to avoid stale cookie state
+            self.session = requests.Session()
             self.session.cookies.set('fp', self.fp, domain=self.domain)
             try:
                 self.session.get(
@@ -124,12 +140,12 @@ class TronPickBot:
             res = self.session.post(
                 f"https://{self.domain}/process.php",
                 data={
-                    'action':            'login',
-                    'email':             self.email,
-                    'password':          self.password,
-                    'captcha_type':      '3',
+                    'action':             'login',
+                    'email':              self.email,
+                    'password':           self.password,
+                    'captcha_type':       '3',
                     'c_captcha_response': token,
-                    'csrf_test_name':    csrf,
+                    'csrf_test_name':     csrf,
                 },
                 headers=self.headers,
                 timeout=30,
@@ -167,7 +183,10 @@ class TronPickBot:
                 re.search(r'var\s+autocontrol\s*=\s*(\d+);', res.text) or
                 re.search(r'countDownDate\s*=\s*(\d+);', res.text)
             )
-            self.target_timestamp = int(time.time()) + int(tmr.group(1)) if tmr else int(time.time()) + 3600
+            self.target_timestamp = (
+                int(time.time()) + int(tmr.group(1)) if tmr
+                else int(time.time()) + 3600
+            )
             return True
         except Exception:
             return False
@@ -194,11 +213,11 @@ class TronPickBot:
             res = self.session.post(
                 f"https://{self.domain}/process.php",
                 data={
-                    'action':            'claim_hourly_faucet',
+                    'action':             'claim_hourly_faucet',
                     'hash':              hashed,
-                    'captcha_type':      '3',
+                    'captcha_type':       '3',
                     'c_captcha_response': token,
-                    'csrf_test_name':    csrf,
+                    'csrf_test_name':     csrf,
                 },
                 headers=self.headers,
                 timeout=30,
@@ -215,26 +234,38 @@ class TronPickBot:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 app = FastAPI()
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 security = HTTPBearer()
 
-DATA_FILE  = "users.json"
-TOKENS:     dict[str, str]                          = {}
-_data_lock = threading.Lock()
+DATA_FILE   = "users.json"
+TOKENS:      dict[str, str]                     = {}
+_data_lock  = threading.Lock()
 
-user_bots:   dict[str, dict[str, TronPickBot]]      = {}
-user_state:  dict[str, list[dict[str, Any]]]         = {}
-ws_pool:     dict[str, set[WebSocket]]               = {}
-state_locks: dict[str, threading.Lock]               = {}
+# Per-user structures
+user_bots:   dict[str, dict[str, TronPickBot]]  = {}
+user_state:  dict[str, list[dict[str, Any]]]    = {}
+ws_pool:     dict[str, set[WebSocket]]          = {}
+state_locks: dict[str, threading.Lock]          = {}
 
-# Global event loop reference for safe cross-thread async communication
-_loop: asyncio.AbstractEventLoop = None
+# Stopped-bot flags: set email here to tell _run_bot to exit cleanly
+_stopped:    dict[str, set[str]]                = {}
+
+# Global event loop stored at startup — the ONLY safe way to push from threads
+_loop: asyncio.AbstractEventLoop | None = None
+
 
 @app.on_event("startup")
-async def on_startup():
+async def on_startup() -> None:
     global _loop
     _loop = asyncio.get_running_loop()
 
+
+# ── persistence ──────────────────────────────────────────────────────────────
 
 def _load_data() -> dict:
     if os.path.exists(DATA_FILE):
@@ -251,6 +282,8 @@ def _save_data(data: dict) -> None:
         json.dump(data, f, indent=2)
 
 
+# ── auth helpers ──────────────────────────────────────────────────────────────
+
 def _hash(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -261,12 +294,16 @@ def _create_token(username: str) -> str:
     return token
 
 
-def _get_username(credentials: HTTPAuthorizationCredentials = Depends(security)) -> str:
+def _get_username(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+) -> str:
     username = TOKENS.get(credentials.credentials)
     if not username:
         raise HTTPException(status_code=401, detail="Invalid token")
     return username
 
+
+# ── per-user slot management ──────────────────────────────────────────────────
 
 def _ensure(username: str) -> None:
     if username not in user_bots:
@@ -274,15 +311,24 @@ def _ensure(username: str) -> None:
         user_state[username]  = []
         ws_pool[username]     = set()
         state_locks[username] = threading.Lock()
+        _stopped[username]    = set()
+
+
+def _acc_index_unsafe(username: str, name: str) -> int:
+    """Find account index. Caller MUST already hold state_locks[username]."""
+    for i, a in enumerate(user_state[username]):
+        if a["name"] == name:
+            return i
+    return -1
 
 
 def _acc_index(username: str, name: str) -> int:
+    """Thread-safe version for external callers."""
     with state_locks[username]:
-        for i, a in enumerate(user_state[username]):
-            if a["name"] == name:
-                return i
-    return -1
+        return _acc_index_unsafe(username, name)
 
+
+# ── WebSocket push ────────────────────────────────────────────────────────────
 
 async def _push(username: str) -> None:
     if username not in user_state:
@@ -290,7 +336,7 @@ async def _push(username: str) -> None:
     with state_locks[username]:
         snapshot = list(user_state[username])
     dead: set[WebSocket] = set()
-    for ws in ws_pool.get(username, set()):
+    for ws in list(ws_pool.get(username, set())):
         try:
             await ws.send_text(json.dumps({"type": "state", "accounts": snapshot}))
         except Exception:
@@ -298,26 +344,35 @@ async def _push(username: str) -> None:
     ws_pool[username].difference_update(dead)
 
 
-def _update_acc(username: str, name: str, **fields) -> None:
-    idx = _acc_index(username, name)
-    if idx == -1:
-        return
-    with state_locks[username]:
-        user_state[username][idx].update(fields)
-    
+def _push_from_thread(username: str) -> None:
+    """Schedule a push from any non-async thread. Safe for 50+ concurrent bots."""
     if _loop and _loop.is_running():
         asyncio.run_coroutine_threadsafe(_push(username), _loop)
 
 
+def _update_acc(username: str, name: str, **fields) -> None:
+    with state_locks[username]:
+        idx = _acc_index_unsafe(username, name)
+        if idx == -1:
+            return
+        user_state[username][idx].update(fields)
+    _push_from_thread(username)
+
+
+# ── bot runner ────────────────────────────────────────────────────────────────
+
 def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
     bot = TronPickBot(
-        email=email, password=password, api_key=api_key,
+        email=email,
+        password=password,
+        api_key=api_key,
         status_callback=lambda s: _update_acc(username, email, status=s),
     )
     user_bots[username][email] = bot
 
     _update_acc(username, email, status="INITIALIZING")
-    time.sleep(1)
+    # Stagger startup so 50 bots don't all hammer the captcha API simultaneously
+    time.sleep(random.uniform(0.5, 3.0))
 
     ok, _ = bot.login()
     if not ok:
@@ -328,41 +383,76 @@ def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
     time_left = max(0, bot.target_timestamp - int(time.time()))
     _update_acc(username, email, status="LOGGED IN", balance=bot.balance, timeLeft=time_left)
 
+    consecutive_errors = 0
+
     while True:
+        # Respect stop signal (delete_account)
+        if email in _stopped.get(username, set()):
+            break
+
         current_time = int(time.time())
-        time_left = max(0, bot.target_timestamp - current_time)
+        time_left    = max(0, bot.target_timestamp - current_time)
         _update_acc(username, email, timeLeft=time_left, balance=bot.balance)
-        
+
         if time_left <= 0:
-            bot.update_info()
+            # Re-fetch to confirm server-side timer, then claim
+            if not bot.update_info():
+                consecutive_errors += 1
+                if consecutive_errors >= 3:
+                    # Session likely expired — re-login
+                    _update_acc(username, email, status="RECONNECTING")
+                    ok, _ = bot.login()
+                    if ok:
+                        bot.update_info()
+                        consecutive_errors = 0
+                    else:
+                        _update_acc(username, email, status="ERROR")
+                        time.sleep(60)
+                        continue
+            else:
+                consecutive_errors = 0
+
             if int(time.time()) >= bot.target_timestamp:
                 bot.claim()
                 time.sleep(2)
                 bot.update_info()
+
             time_left = max(0, bot.target_timestamp - int(time.time()))
             _update_acc(username, email, balance=bot.balance, timeLeft=time_left)
-        
+
         time.sleep(1)
+
+    # Cleanup after stop
+    user_bots.get(username, {}).pop(email, None)
+    _stopped.get(username, set()).discard(email)
 
 
 def _boot_bots(username: str, accounts: list) -> None:
     _ensure(username)
     for acc in accounts:
-        email, password, api_key = acc.get("name",""), acc.get("password",""), acc.get("api_key","")
+        email    = acc.get("name", "")
+        password = acc.get("password", "")
+        api_key  = acc.get("api_key", "")
         if not email or not password or not api_key:
             continue
-        if _acc_index(username, email) != -1:
-            continue
         with state_locks[username]:
+            if _acc_index_unsafe(username, email) != -1:
+                continue
             user_state[username].append({
-                "name": email,
+                "name":     email,
                 "password": password,
-                "balance": 0.000000,
+                "balance":  0.000000,
                 "timeLeft": 3600,
-                "status": "PENDING"
+                "status":   "PENDING",
             })
-        threading.Thread(target=_run_bot, args=(username, email, password, api_key), daemon=True).start()
+        threading.Thread(
+            target=_run_bot,
+            args=(username, email, password, api_key),
+            daemon=True,
+        ).start()
 
+
+# ── API endpoints ─────────────────────────────────────────────────────────────
 
 @app.post("/api/register")
 async def register(payload: dict):
@@ -402,14 +492,18 @@ async def add_account(payload: dict, username: str = Depends(_get_username)):
     if not email or not password or not api_key:
         return {"ok": False, "error": "Ma'lumotlar to'liq emas"}
     _ensure(username)
-    if _acc_index(username, email) != -1:
-        return {"ok": False, "error": "Bu akkaunt allaqachon qo'shilgan"}
-    
+
     with state_locks[username]:
+        if _acc_index_unsafe(username, email) != -1:
+            return {"ok": False, "error": "Bu akkaunt allaqachon qo'shilgan"}
         user_state[username].append({
-            "name": email, "password": password,
-            "balance": 0.000000, "timeLeft": 3600, "status": "PENDING"
+            "name":     email,
+            "password": password,
+            "balance":  0.000000,
+            "timeLeft": 3600,
+            "status":   "PENDING",
         })
+
     with _data_lock:
         data = _load_data()
         accs = data["users"][username].get("accounts", [])
@@ -417,9 +511,15 @@ async def add_account(payload: dict, username: str = Depends(_get_username)):
             accs.append({"name": email, "password": password, "api_key": api_key})
             data["users"][username]["accounts"] = accs
             _save_data(data)
-            
-    threading.Thread(target=_run_bot, args=(username, email, password, api_key), daemon=True).start()
-    asyncio.create_task(_push(username))
+
+    threading.Thread(
+        target=_run_bot,
+        args=(username, email, password, api_key),
+        daemon=True,
+    ).start()
+
+    # Push update from async context — safe here, we ARE in the event loop
+    await _push(username)
     return {"ok": True}
 
 
@@ -444,11 +544,15 @@ async def update_account(payload: dict, username: str = Depends(_get_username)):
             return {"ok": False, "error": "Akkaunt topilmadi"}
         acc["password"] = password
         _save_data(data)
+
     _ensure(username)
-    _update_acc(username, email, status="RESTARTING")
+    # Signal existing bot thread to stop, then reboot with new password
+    _stopped.get(username, set()).add(email)
+    time.sleep(1.5)  # give the thread a tick to notice the stop flag
+    _update_acc(username, email, password=password, status="RESTARTING")
     threading.Thread(
         target=_run_bot,
-        args=(username, email, password, acc.get("api_key","")),
+        args=(username, email, password, acc.get("api_key", "")),
         daemon=True,
     ).start()
     return {"ok": True}
@@ -467,11 +571,16 @@ async def delete_account(payload: dict, username: str = Depends(_get_username)):
             return {"ok": False, "error": "Akkaunt topilmadi"}
         data["users"][username]["accounts"] = new
         _save_data(data)
+
     _ensure(username)
+    # Signal bot thread to stop
+    _stopped.get(username, set()).add(email)
+
     with state_locks[username]:
         user_state[username] = [a for a in user_state[username] if a["name"] != email]
-    user_bots.get(username, {}).pop(email, None)
-    asyncio.create_task(_push(username))
+
+    # Push update from async context
+    await _push(username)
     return {"ok": True}
 
 

@@ -6,549 +6,95 @@
   <title>alphauzs — Faucet</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
-    :root {
-      --bg: #f5f5f7;
-      --white: #fff;
-      --ink: #171719;
-      --muted: #74747b;
-      --line: #e7e7eb;
-      --dark: #171719;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    button, a, input, [role="button"] {
-      outline: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    button:focus,
-    button:focus-visible,
-    a:focus,
-    a:focus-visible,
-    input:focus,
-    input:focus-visible {
-      outline: none;
-    }
-
-    html, body {
-      height: auto;
-      min-height: 100%;
-      max-width: 100%;
-      overflow-x: hidden;
-      overflow-y: auto;
-      overflow-anchor: none;
-      scroll-behavior: smooth;
-      scroll-padding-top: 55px;
-    }
-
-    body {
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    /* Fixed Top Header */
-    .header {
-      height: 50px;
-      width: 100%;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 15px;
-      background: rgba(241, 241, 241, .18);
-    }
-
-    .header-blur {
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-      background: rgba(241, 241, 241, .18);
-      backdrop-filter: blur(5px) saturate(150%);
-      -webkit-backdrop-filter: blur(5px) saturate(150%);
-      border-bottom: 2px solid #000;
-      pointer-events: none;
-    }
-
-    .logo {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 1;
-      color: #222;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -.7px;
-      white-space: nowrap;
-      user-select: none;
-    }
-
-    .header-icon {
-      position: absolute;
-      top: 5px;
-      z-index: 2;
-      width: 40px;
-      height: 40px;
-      display: grid;
-      place-items: center;
-      color: #222;
-      user-select: none;
-    }
-
-    .header-icon.left { left: 10px; }
-    .header-icon.right { right: 10px; }
-
-    .header-icon svg {
-      width: 25px;
-      height: 25px;
-      display: block;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    /* Dashboard & Account Cards */
-    .dashboard {
-      display: block;
-      width: 100%;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--ink);
-    }
-
-    .dash-main {
-      width: 100%;
-      min-height: calc(100vh - 50px);
-      padding: 55px 5px 5px;
-    }
-
-    .dashboard-cards {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 5px;
-      width: 100%;
-    }
-
-    .dashboard-card {
-      position: relative;
-      flex: 0 0 50px;
-      height: 50px;
-      min-height: 50px;
-      width: 100%;
-      background: #171719;
-      border: 1px solid #171719;
-      border-radius: 50px;
-      box-shadow: 0 8px 28px rgba(20, 20, 35, .05);
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      align-items: center;
-      padding: 0 20px;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: .1px;
-    }
-
-    .card-username {
-      justify-self: center;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .card-balance, .card-timer {
-      justify-self: center;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .card-timer.is-status {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .3px;
-      text-transform: uppercase;
-      opacity: .85;
-    }
-
-    @media (max-width: 380px) {
-      .dashboard-card {
-        padding: 0 12px;
-        font-size: 12px;
-      }
-    }
-
-    .add-account-card {
-      order: 999999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      color: #fff;
-      font: 600 14px Inter, sans-serif;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    /* Add Account Modal */
-    .account-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 2000;
-      background: rgba(0, 0, 0, .48);
-      align-items: center;
-      justify-content: center;
-      padding: 15px;
-    }
-
-    .account-modal.active { display: flex; }
-
-    .account-dialog {
-      width: min(460px, 100%);
-      background: #fff;
-      border-radius: 50px;
-      padding: 25px;
-      box-shadow: 0 20px 70px rgba(0, 0, 0, .25);
-    }
-
-    .account-dialog h2 {
-      font-size: 20px;
-      margin: 0 0 16px;
-      text-align: center;
-    }
-
-    .account-dialog label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 12px;
-    }
-
-    .account-dialog input {
-      display: block;
-      width: 100%;
-      height: 46px;
-      margin-top: 7px;
-      border: 1px solid #dedee5;
-      border-radius: 12.5px;
-      padding: 0 13px;
-      font: 14px Inter, sans-serif;
-      outline: none;
-    }
-
-    .account-dialog input:focus { border-color: #171719; }
-
-    .account-dialog-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 18px;
-      width: 100%;
-    }
-
-    .account-dialog button {
-      width: 100%;
-      height: 44px;
-      padding: 0 20px;
-      border: 0;
-      border-radius: 50px;
-      background: #171719;
-      color: #fff;
-      font-weight: 700;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .account-dialog button.cancel {
-      background: #eee;
-      color: #222;
-    }
-
-    .account-dialog-msg {
-      min-height: 16px;
-      margin-top: 10px;
-      text-align: center;
-      color: #d93025;
-      font-size: 12px;
-    }
-
-    /* Bottom Drawers */
-    .drawer-trigger {
-      border: 0;
-      background: transparent;
-      padding: 0;
-      cursor: pointer;
-      font: inherit;
-    }
-
-    .drawer-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 3000;
-      background: rgba(0, 0, 0, .38);
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity .28s ease, visibility .28s ease;
-    }
-
-    .drawer-overlay.active {
-      opacity: 1;
-      visibility: visible;
-    }
-
-    .bottom-drawer {
-      position: fixed;
-      left: 5px;
-      right: 5px;
-      bottom: 5px;
-      z-index: 3001;
-      width: auto;
-      max-height: min(82dvh, 680px);
-      min-height: 260px;
-      background: #fff;
-      border-radius: 50px;
-      padding: 12px 24px calc(26px + env(safe-area-inset-bottom));
-      box-shadow: 0 -18px 55px rgba(0, 0, 0, .16);
-      transform: translateY(105%);
-      visibility: hidden;
-      transition: transform .34s cubic-bezier(.2, .8, .2, 1), visibility .34s;
-      overflow: auto;
-      overscroll-behavior: contain;
-    }
-
-    .bottom-drawer.active {
-      transform: translateY(0);
-      visibility: visible;
-    }
-
-    .drawer-handle {
-      width: 42px;
-      height: 5px;
-      border-radius: 99px;
-      background: #d8d8de;
-      margin: 0 auto 20px;
-    }
-
-    body.drawer-open { overflow: hidden; }
-
-    .notification-empty {
-      min-height: 180px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 20px;
-    }
-
-    .notification-empty-icon {
-      width: 58px;
-      height: 58px;
-      border-radius: 19px;
-      background: #f2f2f4;
-      color: #777;
-      display: grid;
-      place-items: center;
-      font-size: 25px;
-      margin-bottom: 15px;
-    }
-
-    .notification-empty strong {
-      font-size: 15px;
-      margin-bottom: 7px;
-    }
-
-    .notification-empty p {
-      font-size: 13px;
-      line-height: 1.6;
-      color: #85858c;
-      max-width: 300px;
-    }
-
-    .settings-content {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding-top: 4px;
-      width: 100%;
-    }
-
-    .settings-user-card {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 14px 18px;
-      background: #f5f5f7;
-      border-radius: 25px;
-    }
-
-    .settings-avatar {
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      background: #171719;
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-size: 18px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
-    .settings-user-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .settings-user-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: #85858c;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-    }
-
-    .settings-username {
-      font-size: 17px;
-      font-weight: 800;
-      color: #171719;
-      letter-spacing: -.3px;
-    }
-
-    .settings-api-box {
-      background: #f5f5f7;
-      border-radius: 25px;
-      padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .settings-api-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .settings-api-head label {
-      font-size: 13px;
-      font-weight: 700;
-      color: #171719;
-    }
-
-    .settings-api-status {
-      font-size: 11px;
-      font-weight: 600;
-      color: #85858c;
-    }
-
-    .settings-api-input {
-      width: 100%;
-      height: 48px;
-      border: 1px solid #e2e2e8;
-      border-radius: 20px;
-      padding: 0 16px;
-      background: #fff;
-      font: 14px Inter, sans-serif;
-      color: #171719;
-      outline: none;
-      transition: border-color .2s;
-    }
-
-    .settings-api-input:focus { border-color: #171719; }
-
-    .settings-api-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .settings-btn {
-      height: 48px;
-      border: 0;
-      border-radius: 50px;
-      font: 700 13px Inter, sans-serif;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      user-select: none;
-      transition: transform .18s ease, background .18s ease;
-    }
-
-    .settings-btn:active { transform: scale(.98); }
-
-    .settings-btn-save {
-      background: #171719;
-      color: #fff;
-    }
-
-    .settings-btn-save:hover { background: #2d2d31; }
-
-    .settings-btn-delete {
-      background: #fff;
-      color: #171719;
-      border: 1px solid #e2e2e8;
-    }
-
-    .settings-btn-delete:hover { background: #ececf0; }
-
-    .settings-btn-logout {
-      width: 100%;
-      height: 50px;
-      background: #feecec;
-      color: #d93025;
-      font-size: 14px;
-      margin-top: 2px;
-    }
-
-    .settings-btn-logout:hover { background: #fddcdc; }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .drawer-overlay, .bottom-drawer { transition: none; }
-    }
-
-    /* Auth modal */
-    .auth-modal { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); }
-    body:not(.authenticated) #dashboardView { display: none; }
-    body.authenticated .auth-modal { display: none; }
-    .auth-modal[hidden] { display: none; }
-    .auth-dialog { width: min(400px, 100%); background: #fff; border-radius: 28px; padding: 26px; box-shadow: 0 20px 70px rgba(0,0,0,.25); }
-    .auth-dialog h2 { text-align: center; font-size: 22px; margin-bottom: 7px; }
-    .auth-subtitle { text-align: center; color: #74747b; font-size: 13px; margin-bottom: 20px; }
-    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: 35px; padding: 3px; background: #f2f2f4; border-radius: 50px; margin-bottom: 18px; }
-    .auth-tabs button { height: 29px; border: 0; border-radius: 50px; padding: 0 10px; font: 700 12px Inter, sans-serif; cursor: pointer; background: transparent; color: #74747b; }
-    .auth-tabs button.active { background: #171719; color: #fff; }
-    .auth-dialog label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
-    .auth-dialog input { display: block; width: 100%; height: 46px; margin-top: 7px; border: 1px solid #dedee5; border-radius: 12px; padding: 0 13px; font: 14px Inter, sans-serif; }
-    .auth-dialog input:focus { outline: none; border-color: #171719; }
-    .auth-submit { width: 100%; height: 46px; margin-top: 6px; border: 0; border-radius: 50px; background: #171719; color: #fff; font-weight: 700; cursor: pointer; }
-    .auth-message { min-height: 18px; margin-top: 12px; text-align: center; color: #d93025; font-size: 12px; }
+    :root { --bg:#f5f5f7; --white:#fff; --ink:#171719; --muted:#74747b; --line:#e7e7eb; --dark:#171719; }
+    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+    button,a,input,[role="button"] { outline:none; -webkit-tap-highlight-color:transparent; }
+    button:focus,button:focus-visible,a:focus,a:focus-visible,input:focus,input:focus-visible { outline:none; }
+    html,body { height:auto; min-height:100%; max-width:100%; overflow-x:hidden; overflow-y:auto; overflow-anchor:none; scroll-behavior:smooth; scroll-padding-top:55px; }
+    body { font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; }
+    a { color:inherit; text-decoration:none; }
+
+    .header { height:50px; width:100%; position:fixed; top:0; left:0; right:0; z-index:1000; display:flex; align-items:center; justify-content:space-between; padding:0 15px; background:rgba(241,241,241,.18); }
+    .header-blur { position:absolute; inset:0; z-index:0; background:rgba(241,241,241,.18); backdrop-filter:blur(5px) saturate(150%); -webkit-backdrop-filter:blur(5px) saturate(150%); border-bottom:2px solid #000; pointer-events:none; }
+    .logo { position:absolute; left:50%; transform:translateX(-50%); z-index:1; color:#222; font-size:20px; font-weight:800; letter-spacing:-.7px; white-space:nowrap; user-select:none; }
+    .header-icon { position:absolute; top:5px; z-index:2; width:40px; height:40px; display:grid; place-items:center; color:#222; user-select:none; }
+    .header-icon.left { left:10px; } .header-icon.right { right:10px; }
+    .header-icon svg { width:25px; height:25px; display:block; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+    .dashboard { display:block; width:100%; min-height:100vh; background:var(--bg); color:var(--ink); }
+    .dash-main { width:100%; min-height:calc(100vh - 50px); padding:55px 5px 5px; }
+    .dashboard-cards { display:flex; flex-direction:column; align-items:stretch; gap:5px; width:100%; }
+    .dashboard-card { position:relative; flex:0 0 50px; height:50px; min-height:50px; width:100%; background:#171719; border:1px solid #171719; border-radius:50px; box-shadow:0 8px 28px rgba(20,20,35,.05); display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center; padding:0 20px; color:#fff; font-size:13px; font-weight:600; letter-spacing:.1px; }
+    .card-username { justify-self:center; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .card-balance, .card-timer { justify-self:center; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .card-timer.is-status { font-size:11px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; opacity:.85; }
+    @media (max-width:380px) { .dashboard-card { padding:0 12px; font-size:12px; } }
+    .add-account-card { order:999999; display:flex; align-items:center; justify-content:center; gap:8px; color:#fff; font:600 14px Inter,sans-serif; cursor:pointer; user-select:none; }
+
+    .account-modal { display:none; position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.48); align-items:center; justify-content:center; padding:15px; }
+    .account-modal.active { display:flex; }
+    .account-dialog { width:min(460px,100%); background:#fff; border-radius:50px; padding:25px; box-shadow:0 20px 70px rgba(0,0,0,.25); }
+    .account-dialog h2 { font-size:20px; margin:0 0 16px; text-align:center; }
+    .account-dialog label { display:block; font-size:13px; font-weight:600; margin-bottom:12px; }
+    .account-dialog input { display:block; width:100%; height:46px; margin-top:7px; border:1px solid #dedee5; border-radius:12.5px; padding:0 13px; font:14px Inter,sans-serif; outline:none; }
+    .account-dialog input:focus { border-color:#171719; }
+    .account-dialog-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; width:100%; }
+    .account-dialog button { width:100%; height:44px; padding:0 20px; border:0; border-radius:50px; background:#171719; color:#fff; font-weight:700; cursor:pointer; user-select:none; }
+    .account-dialog button.cancel { background:#eee; color:#222; }
+    .account-dialog-msg { min-height:16px; margin-top:10px; text-align:center; color:#d93025; font-size:12px; }
+
+    .drawer-trigger { border:0; background:transparent; padding:0; cursor:pointer; font:inherit; }
+    .drawer-overlay { position:fixed; inset:0; z-index:3000; background:rgba(0,0,0,.38); opacity:0; visibility:hidden; transition:opacity .28s ease,visibility .28s ease; }
+    .drawer-overlay.active { opacity:1; visibility:visible; }
+    .bottom-drawer { position:fixed; left:5px; right:5px; bottom:5px; z-index:3001; width:auto; max-height:min(82dvh,680px); min-height:260px; background:#fff; border-radius:50px; padding:12px 24px calc(26px + env(safe-area-inset-bottom)); box-shadow:0 -18px 55px rgba(0,0,0,.16); transform:translateY(105%); visibility:hidden; transition:transform .34s cubic-bezier(.2,.8,.2,1),visibility .34s; overflow:auto; overscroll-behavior:contain; }
+    .bottom-drawer.active { transform:translateY(0); visibility:visible; }
+    .drawer-handle { width:42px; height:5px; border-radius:99px; background:#d8d8de; margin:0 auto 20px; }
+    body.drawer-open { overflow:hidden; }
+
+    .notification-empty { min-height:180px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; }
+    .notification-empty-icon { width:58px; height:58px; border-radius:19px; background:#f2f2f4; color:#777; display:grid; place-items:center; font-size:25px; margin-bottom:15px; }
+    .notification-empty strong { font-size:15px; margin-bottom:7px; }
+    .notification-empty p { font-size:13px; line-height:1.6; color:#85858c; max-width:300px; }
+
+    .settings-content { display:flex; flex-direction:column; gap:14px; padding-top:4px; width:100%; }
+    .settings-user-card { display:flex; align-items:center; gap:14px; padding:14px 18px; background:#f5f5f7; border-radius:25px; }
+    .settings-avatar { width:46px; height:46px; border-radius:50%; background:#171719; color:#fff; display:grid; place-items:center; font-size:18px; font-weight:700; flex-shrink:0; }
+    .settings-user-info { display:flex; flex-direction:column; gap:2px; min-width:0; }
+    .settings-user-label { font-size:11px; font-weight:600; color:#85858c; text-transform:uppercase; letter-spacing:.04em; }
+    .settings-username { font-size:17px; font-weight:800; color:#171719; letter-spacing:-.3px; }
+    .settings-api-box { background:#f5f5f7; border-radius:25px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
+    .settings-api-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .settings-api-head label { font-size:13px; font-weight:700; color:#171719; }
+    .settings-api-status { font-size:11px; font-weight:600; color:#85858c; }
+    .settings-api-input { width:100%; height:48px; border:1px solid #e2e2e8; border-radius:20px; padding:0 16px; background:#fff; font:14px Inter,sans-serif; color:#171719; outline:none; transition:border-color .2s; }
+    .settings-api-input:focus { border-color:#171719; }
+    .settings-api-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .settings-btn { height:48px; border:0; border-radius:50px; font:700 13px Inter,sans-serif; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:7px; user-select:none; transition:transform .18s ease,background .18s ease; }
+    .settings-btn:active { transform:scale(.98); }
+    .settings-btn-save { background:#171719; color:#fff; }
+    .settings-btn-save:hover { background:#2d2d31; }
+    .settings-btn-delete { background:#fff; color:#171719; border:1px solid #e2e2e8; }
+    .settings-btn-delete:hover { background:#ececf0; }
+    .settings-btn-logout { width:100%; height:50px; background:#feecec; color:#d93025; font-size:14px; margin-top:2px; }
+    .settings-btn-logout:hover { background:#fddcdc; }
+
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .drawer-overlay,.bottom-drawer { transition:none; } }
+
+    .auth-modal { position:fixed; inset:0; z-index:5000; display:flex; align-items:center; justify-content:center; padding:16px; background:var(--bg); }
+    body:not(.authenticated) #dashboardView { display:none; }
+    body.authenticated .auth-modal { display:none; }
+    .auth-modal[hidden] { display:none; }
+    .auth-dialog { width:min(400px,100%); background:#fff; border-radius:28px; padding:26px; box-shadow:0 20px 70px rgba(0,0,0,.25); }
+    .auth-dialog h2 { text-align:center; font-size:22px; margin-bottom:7px; }
+    .auth-subtitle { text-align:center; color:#74747b; font-size:13px; margin-bottom:20px; }
+    .auth-tabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; height:35px; padding:3px; background:#f2f2f4; border-radius:50px; margin-bottom:18px; }
+    .auth-tabs button { height:29px; border:0; border-radius:50px; padding:0 10px; font:700 12px Inter,sans-serif; cursor:pointer; background:transparent; color:#74747b; }
+    .auth-tabs button.active { background:#171719; color:#fff; }
+    .auth-dialog label { display:block; font-size:13px; font-weight:600; margin-bottom:12px; }
+    .auth-dialog input { display:block; width:100%; height:46px; margin-top:7px; border:1px solid #dedee5; border-radius:12px; padding:0 13px; font:14px Inter,sans-serif; }
+    .auth-dialog input:focus { outline:none; border-color:#171719; }
+    .auth-submit { width:100%; height:46px; margin-top:6px; border:0; border-radius:50px; background:#171719; color:#fff; font-weight:700; cursor:pointer; }
+    .auth-message { min-height:18px; margin-top:12px; text-align:center; color:#d93025; font-size:12px; }
   </style>
 </head>
 <body>
@@ -626,7 +172,6 @@
           <span class="settings-username" id="settingsUsername">—</span>
         </div>
       </div>
-
       <div class="settings-api-box">
         <div class="settings-api-head">
           <label for="settingsApiKeyInput">Default API Key</label>
@@ -635,4 +180,491 @@
         <input class="settings-api-input" id="settingsApiKeyInput" type="text" placeholder="Enter API key..." autocomplete="off">
         <div class="settings-api-actions">
           <button class="settings-btn settings-btn-save" id="saveApiKeyBtn" type="button">Save</button>
-          <button class="settings-btn settings-btn-delete
+          <button class="settings-btn settings-btn-delete" id="deleteApiKeyBtn" type="button">Delete</button>
+        </div>
+      </div>
+      <button class="settings-btn settings-btn-logout" id="settingsLogoutBtn" type="button">Log out</button>
+    </div>
+  </section>
+
+  <section class="bottom-drawer" id="notificationDrawer" role="dialog" aria-modal="true" aria-label="Notifications" aria-hidden="true">
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="notification-empty">
+      <div class="notification-empty-icon"><i class="fa-regular fa-bell"></i></div>
+      <strong>No notifications yet</strong>
+      <p>New messages and updates will appear here.</p>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 1) BARCHA DOM ELEMENTLAR (birinchi navbatda)
+      // ═══════════════════════════════════════════════════════════════════════
+      var authModal     = document.getElementById('authModal');
+      var authForm      = document.getElementById('authForm');
+      var authUsername  = document.getElementById('authUsername');
+      var authPassword  = document.getElementById('authPassword');
+      var authMessage   = document.getElementById('authMessage');
+      var authTitle     = document.getElementById('authTitle');
+      var authSubtitle  = document.getElementById('authSubtitle');
+      var authSubmit    = document.getElementById('authSubmit');
+      var loginTab      = document.getElementById('loginTab');
+      var signupTab     = document.getElementById('signupTab');
+
+      var cardContainer    = document.getElementById('cardContainer');
+      var addAccountButton = document.getElementById('addAccountButton');
+      var accountModal     = document.getElementById('accountModal');
+      var emailInput       = document.getElementById('newAccountEmail');
+      var passwordInput    = document.getElementById('newAccountPassword');
+      var accountDialogMsg = document.getElementById('accountDialogMsg');
+      var cancelAccountAdd = document.getElementById('cancelAccountAdd');
+      var confirmAccountAdd= document.getElementById('confirmAccountAdd');
+
+      var overlay             = document.getElementById('drawerOverlay');
+      var settingsTrigger     = document.querySelector('.settings-trigger');
+      var settingsDrawer      = document.getElementById('settingsDrawer');
+      var notificationTrigger = document.querySelector('.notification-trigger');
+      var notificationDrawer  = document.getElementById('notificationDrawer');
+      var settingsUsername    = document.getElementById('settingsUsername');
+      var settingsAvatar      = document.getElementById('settingsAvatar');
+
+      var apiKeyInput     = document.getElementById('settingsApiKeyInput');
+      var apiKeyStatus    = document.getElementById('apiKeyStatus');
+      var saveApiKeyBtn   = document.getElementById('saveApiKeyBtn');
+      var deleteApiKeyBtn = document.getElementById('deleteApiKeyBtn');
+      var settingsLogoutBtn = document.getElementById('settingsLogoutBtn');
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 2) STATE
+      // ═══════════════════════════════════════════════════════════════════════
+      var TOKEN    = localStorage.getItem('alpha_token') || '';
+      var USERNAME = localStorage.getItem('alpha_user')  || '';
+      var WS       = null;
+      var wsReconnectTimer = null;
+      var authMode = 'login';
+      var API = window.location.origin;
+      var API_STORAGE_KEY = 'alphauzs_api_key';
+
+      // cardMap: email -> { el, targetTs }
+      var cardMap = new Map();
+
+      // Timer FAQAT shu statuslarda ko'rsatiladi
+      var TIMER_STATUSES = { 'LOGGED IN':1, 'SUCCESS':1 };
+
+      var STATUS_LABELS = {
+        'PENDING':      'KUTILMOQDA',
+        'INITIALIZING': 'IShGA TUShIRILMOQDA',
+        'CONNECTING':   'ULANMOQDA',
+        'PROCESSING':   'CAPTCHA...',
+        'LOGGED IN':    'TIzimGA KIRILDI',
+        'SUCCESS':      'MUVAFFAQIYATLI',
+        'CLAIMING':     'CLAIM...',
+        'ERROR':        'XATO',
+        'RESTARTING':   'QAYTA ISHGA TUShIRILMOQDA'
+      };
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 3) YORDAMCHI FUNKSIYALAR
+      // ═══════════════════════════════════════════════════════════════════════
+      function fmtTimer(secs) {
+        var s = Math.max(0, Math.round(secs));
+        var m = Math.floor(s / 60);
+        var sec = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+      }
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        var signup = mode === 'signup';
+        authTitle.textContent    = signup ? 'Create account' : 'Welcome back';
+        authSubtitle.textContent = signup ? 'Sign up to get started' : 'Log in to your account';
+        authSubmit.textContent   = signup ? 'Create Account' : 'Login';
+        authPassword.autocomplete = signup ? 'new-password' : 'current-password';
+        loginTab.classList.toggle('active', !signup);
+        signupTab.classList.toggle('active', signup);
+        loginTab.setAttribute('aria-selected', String(!signup));
+        signupTab.setAttribute('aria-selected', String(signup));
+        authMessage.textContent = '';
+      }
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 4) DRAWERS (settings + notification)
+      // ═══════════════════════════════════════════════════════════════════════
+      function closeAllDrawers() {
+        [settingsDrawer, notificationDrawer].forEach(function (d) {
+          d.style.transform = '';
+          d.classList.remove('active');
+          d.setAttribute('aria-hidden', 'true');
+        });
+        settingsTrigger.setAttribute('aria-expanded', 'false');
+        notificationTrigger.setAttribute('aria-expanded', 'false');
+        overlay.classList.remove('active');
+        overlay.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('drawer-open');
+      }
+
+      function openDrawer(targetDrawer, targetTrigger) {
+        closeAllDrawers();
+        targetDrawer.classList.add('active');
+        targetDrawer.setAttribute('aria-hidden', 'false');
+        overlay.classList.add('active');
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('drawer-open');
+        if (targetTrigger) targetTrigger.setAttribute('aria-expanded', 'true');
+      }
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 5) RENDER ACCOUNTS
+      // ═══════════════════════════════════════════════════════════════════════
+      function renderAccounts(accounts) {
+        var seen = {};
+        var now  = Date.now();
+
+        accounts.forEach(function (acc) {
+          var email       = acc.name;
+          var displayName = acc.displayName || email.split('@')[0] || email;
+          var status      = (acc.status || 'PENDING').toUpperCase();
+          var timerOn     = !!TIMER_STATUSES[status] && (acc.timeLeft || 0) > 0;
+          var balTxt      = timerOn ? parseFloat(acc.balance || 0).toFixed(6) : '—';
+          var timerTxt    = timerOn
+            ? fmtTimer(acc.timeLeft || 0)
+            : (STATUS_LABELS[status] || status);
+
+          seen[email] = true;
+
+          if (cardMap.has(email)) {
+            var entry = cardMap.get(email);
+            entry.el.querySelector('.card-username').textContent = displayName;
+            entry.el.querySelector('.card-balance').textContent  = balTxt;
+            var tEl = entry.el.querySelector('.card-timer');
+            tEl.textContent = timerTxt;
+            tEl.classList.toggle('is-status', !timerOn);
+            entry.el.dataset.active = timerOn ? '1' : '0';
+            entry.targetTs = timerOn ? now + Math.max(0, Math.round(acc.timeLeft || 0)) * 1000 : 0;
+          } else {
+            var card = document.createElement('div');
+            card.className = 'dashboard-card';
+            card.dataset.active = timerOn ? '1' : '0';
+            card.innerHTML =
+              '<span class="card-username"></span>' +
+              '<span class="card-balance"></span>' +
+              '<span class="card-timer"></span>';
+            card.querySelector('.card-username').textContent = displayName;
+            card.querySelector('.card-balance').textContent  = balTxt;
+            var tEl2 = card.querySelector('.card-timer');
+            tEl2.textContent = timerTxt;
+            if (!timerOn) tEl2.classList.add('is-status');
+            cardContainer.insertBefore(card, addAccountButton);
+            cardMap.set(email, {
+              el: card,
+              targetTs: timerOn ? now + Math.max(0, Math.round(acc.timeLeft || 0)) * 1000 : 0
+            });
+          }
+        });
+
+        cardMap.forEach(function (entry, email) {
+          if (!seen[email]) { entry.el.remove(); cardMap.delete(email); }
+        });
+      }
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 6) WEBSOCKET
+      // ═══════════════════════════════════════════════════════════════════════
+      function connectWS() {
+        if (!TOKEN) return;
+        var proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        var url   = proto + '://' + location.host + '/ws?token=' + TOKEN;
+        if (WS) { try { WS.close(); } catch (_) {} }
+
+        WS = new WebSocket(url);
+
+        WS.addEventListener('message', function (e) {
+          try {
+            var msg = JSON.parse(e.data);
+            if (msg.type === 'state') renderAccounts(msg.accounts);
+          } catch (_) {}
+        });
+
+        WS.addEventListener('close', function () {
+          clearTimeout(wsReconnectTimer);
+          wsReconnectTimer = setTimeout(connectWS, 3000);
+        });
+
+        WS.addEventListener('error', function () {
+          try { WS.close(); } catch (_) {}
+        });
+      }
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 7) DASHBOARD KO'RSATISH
+      // ═══════════════════════════════════════════════════════════════════════
+      function showDashboard(token, username) {
+        TOKEN    = token;
+        USERNAME = username;
+        localStorage.setItem('alpha_token', token);
+        localStorage.setItem('alpha_user',  username);
+        document.body.classList.add('authenticated');
+        authModal.hidden = true;
+        settingsUsername.textContent = username;
+        settingsAvatar.textContent   = (username[0] || 'U').toUpperCase();
+        connectWS();
+      }
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 8) AUTH FORM (LOGIN / SIGNUP)
+      // ═══════════════════════════════════════════════════════════════════════
+      authForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var username = authUsername.value.trim();
+        var password = authPassword.value;
+        if (!username || password.length < 6) {
+          authMessage.textContent = 'Enter a username and a password (at least 6 characters).';
+          return;
+        }
+        authSubmit.disabled    = true;
+        authSubmit.textContent = '...';
+        authMessage.textContent = '';
+
+        var endpoint = authMode === 'signup' ? '/api/register' : '/api/login';
+
+        fetch(API + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username, password: password })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data.ok) {
+            authPassword.value = '';
+            showDashboard(data.token, data.username);
+          } else {
+            authMessage.textContent = data.error || 'Xato yuz berdi.';
+          }
+        })
+        .catch(function () {
+          authMessage.textContent = "Server bilan aloqa yo'q.";
+        })
+        .finally(function () {
+          authSubmit.disabled    = false;
+          authSubmit.textContent = authMode === 'signup' ? 'Create Account' : 'Login';
+        });
+      });
+
+      loginTab.addEventListener('click', function () { setAuthMode('login'); });
+      signupTab.addEventListener('click', function () { setAuthMode('signup'); });
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 9) DRAWER LISTENERS
+      // ═══════════════════════════════════════════════════════════════════════
+      settingsTrigger.addEventListener('click', function () { openDrawer(settingsDrawer, settingsTrigger); });
+      notificationTrigger.addEventListener('click', function () { openDrawer(notificationDrawer, notificationTrigger); });
+      overlay.addEventListener('click', closeAllDrawers);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAllDrawers(); });
+
+      // Swipe/drag yopish
+      [settingsDrawer, notificationDrawer].forEach(function (drawer) {
+        var startY = 0, currentY = 0, dragging = false;
+
+        drawer.addEventListener('touchstart', function (e) {
+          if (!e.touches.length || drawer.scrollTop > 0) return;
+          startY = currentY = e.touches[0].clientY;
+          dragging = true;
+          drawer.style.transition = 'none';
+        }, { passive: true });
+
+        drawer.addEventListener('touchmove', function (e) {
+          if (!dragging || !e.touches.length) return;
+          currentY = e.touches[0].clientY;
+          var diff = currentY - startY;
+          if (diff > 0) drawer.style.transform = 'translateY(' + diff + 'px)';
+        }, { passive: true });
+
+        function finishDrag() {
+          if (!dragging) return;
+          dragging = false;
+          var distance = Math.max(0, currentY - startY);
+          drawer.style.transition = '';
+          if (distance > 80) closeAllDrawers();
+          else drawer.style.transform = '';
+        }
+
+        drawer.addEventListener('touchend', finishDrag, { passive: true });
+        drawer.addEventListener('touchcancel', finishDrag, { passive: true });
+
+        drawer.addEventListener('mousedown', function (e) {
+          if (['INPUT', 'BUTTON'].indexOf(e.target.tagName) !== -1) return;
+          startY = currentY = e.clientY;
+          dragging = true;
+          drawer.style.transition = 'none';
+        });
+
+        document.addEventListener('mousemove', function (e) {
+          if (!dragging) return;
+          currentY = e.clientY;
+          var diff = currentY - startY;
+          if (diff > 0) drawer.style.transform = 'translateY(' + diff + 'px)';
+        });
+
+        document.addEventListener('mouseup', finishDrag);
+      });
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 10) API KEY SOZLAMALARI
+      // ═══════════════════════════════════════════════════════════════════════
+      function syncApiState() {
+        var savedKey = localStorage.getItem(API_STORAGE_KEY) || '';
+        apiKeyInput.value        = savedKey;
+        apiKeyStatus.textContent = savedKey ? 'Saved' : 'Not saved';
+        apiKeyStatus.style.color = savedKey ? '#159b79' : '#85858c';
+      }
+      syncApiState();
+
+      saveApiKeyBtn.addEventListener('click', function () {
+        var val = apiKeyInput.value.trim();
+        if (!val) {
+          apiKeyStatus.textContent = 'Enter a key!';
+          apiKeyStatus.style.color = '#d93025';
+          apiKeyInput.focus();
+          return;
+        }
+        localStorage.setItem(API_STORAGE_KEY, val);
+        apiKeyStatus.textContent = 'Saved ✓';
+        apiKeyStatus.style.color = '#159b79';
+      });
+
+      deleteApiKeyBtn.addEventListener('click', function () {
+        localStorage.removeItem(API_STORAGE_KEY);
+        apiKeyInput.value        = '';
+        apiKeyStatus.textContent = 'Deleted';
+        apiKeyStatus.style.color = '#85858c';
+      });
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 11) LOGOUT
+      // ═══════════════════════════════════════════════════════════════════════
+      settingsLogoutBtn.addEventListener('click', function () {
+        closeAllDrawers();
+        TOKEN = ''; USERNAME = '';
+        localStorage.removeItem('alpha_token');
+        localStorage.removeItem('alpha_user');
+        if (WS) { try { WS.close(); } catch (_) {} WS = null; }
+        clearTimeout(wsReconnectTimer);
+
+        cardMap.forEach(function (entry) { entry.el.remove(); });
+        cardMap.clear();
+
+        document.body.classList.remove('authenticated');
+        authModal.hidden = false;
+        authUsername.value = '';
+        authPassword.value = '';
+        setAuthMode('login');
+        authUsername.focus({ preventScroll: true });
+      });
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 12) ADD ACCOUNT MODAL
+      // ═══════════════════════════════════════════════════════════════════════
+      addAccountButton.addEventListener('click', function () {
+        accountModal.classList.add('active');
+        accountDialogMsg.textContent = '';
+        emailInput.focus({ preventScroll: true });
+      });
+
+      cancelAccountAdd.addEventListener('click', function () {
+        accountModal.classList.remove('active');
+      });
+
+      accountModal.addEventListener('click', function (e) {
+        if (e.target === accountModal) accountModal.classList.remove('active');
+      });
+
+      confirmAccountAdd.addEventListener('click', function () {
+        var email  = emailInput.value.trim();
+        var pass   = passwordInput.value.trim();
+        var apiKey = localStorage.getItem(API_STORAGE_KEY) || '';
+
+        if (!email || !pass) {
+          accountDialogMsg.textContent = 'Email va passwordni kiriting.';
+          (!email ? emailInput : passwordInput).focus();
+          return;
+        }
+        if (!apiKey) {
+          accountDialogMsg.textContent = 'Avval Settingsda API Key saqlang.';
+          return;
+        }
+
+        confirmAccountAdd.disabled    = true;
+        confirmAccountAdd.textContent = '...';
+        accountDialogMsg.textContent  = '';
+
+        fetch(API + '/api/accounts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + TOKEN
+          },
+          body: JSON.stringify({ name: email, password: pass, api_key: apiKey })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data.ok) {
+            emailInput.value    = '';
+            passwordInput.value = '';
+            accountModal.classList.remove('active');
+          } else {
+            accountDialogMsg.textContent = data.error || 'Xato yuz berdi.';
+          }
+        })
+        .catch(function () {
+          accountDialogMsg.textContent = "Server bilan aloqa yo'q.";
+        })
+        .finally(function () {
+          confirmAccountAdd.disabled    = false;
+          confirmAccountAdd.textContent = 'Add';
+        });
+      });
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 13) TIMER TICK (har soniyada)
+      // ═══════════════════════════════════════════════════════════════════════
+      setInterval(function () {
+        var now = Date.now();
+        cardMap.forEach(function (entry) {
+          if (!entry.targetTs) return;
+          var remaining = Math.max(0, Math.round((entry.targetTs - now) / 1000));
+          var el = entry.el.querySelector('.card-timer');
+          if (el) el.textContent = fmtTimer(remaining);
+        });
+      }, 1000);
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 14) AUTO-LOGIN
+      // ═══════════════════════════════════════════════════════════════════════
+      if (TOKEN && USERNAME) {
+        fetch(API + '/api/accounts', {
+          headers: { 'Authorization': 'Bearer ' + TOKEN }
+        })
+        .then(function (r) {
+          if (r.ok) {
+            showDashboard(TOKEN, USERNAME);
+          } else {
+            localStorage.removeItem('alpha_token');
+            localStorage.removeItem('alpha_user');
+          }
+        })
+        .catch(function () {
+          // Server offline — baribir dashboardni ko'rsatamiz, WS qayta ulanadi
+          showDashboard(TOKEN, USERNAME);
+        });
+      }
+
+      // Boshlang'ich rejim
+      setAuthMode('login');
+
+    })();
+  </script>
+</body>
+</html>

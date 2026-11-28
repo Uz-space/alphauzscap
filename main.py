@@ -163,17 +163,24 @@ class TronPickBot:
             if lvl:
                 self.level = lvl.group(1)
 
+            # Username topish — kengaytirilgan regexlar
             uname = (
+                re.search(r'"username"\s*:\s*"([^"]+)"', res.text) or
+                re.search(r"'username'\s*:\s*'([^']+)'", res.text) or
                 re.search(r'username["\']?\s*[:=]\s*["\']([^"\']+)["\']', res.text) or
                 re.search(r'<span[^>]*class=["\'][^"\']*username[^"\']*["\'][^>]*>([^<]+)<', res.text) or
                 re.search(r'Hello,\s*<[^>]+>([^<]+)<', res.text) or
                 re.search(r'Welcome,\s*<[^>]+>([^<]+)<', res.text) or
-                re.search(r'data-username=["\']([^"\']+)["\']', res.text)
+                re.search(r'data-username=["\']([^"\']+)["\']', res.text) or
+                re.search(r'<b[^>]*>([^<]+)</b>\s*<[^>]*>balance', res.text, re.I)
             )
             if uname:
                 self.display_name = uname.group(1).strip()
+            elif not self.display_name:
+                # Fallback: email dan @ oldingi qismini olish
+                self.display_name = self.email.split('@')[0]
 
-            # Timer: faqat sahifada topilsa yangilaymiz, aks holda mavjudni saqlaymiz
+            # Timer
             tmr = (
                 re.search(r'show_countdown_clock\((\d+)\)', res.text) or
                 re.search(r'var\s+autocontrol\s*=\s*(\d+);', res.text) or
@@ -326,15 +333,12 @@ def _update_acc(username: str, name: str, **fields) -> None:
 
 
 def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
-    # Bir akkaunt uchun faqat bitta bot ishlashi kafolatlanadi
     with state_locks[username]:
         if email in running_bots[username]:
             return
         running_bots[username].add(email)
 
     try:
-        # Mavjud state'ni tekshiramiz — agar akkaunt allaqachon LOGGED IN bo'lsa,
-        # qayta login qilmaymiz, faqat mavjud sessiyani davom ettiramiz.
         idx = _acc_index(username, email)
         already_active = False
         prev_target    = 0
@@ -347,8 +351,6 @@ def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
                 prev_target    = int(time.time()) + int(acc.get("timeLeft", 0))
             prev_bot = user_bots.get(username, {}).get(email)
 
-        # Agar oldingi bot obyekti tirik bo'lsa va status LOGGED IN bo'lsa —
-        # shu botni qayta ishlatamiz (sessiya saqlanadi, timer reset bo'lmaydi)
         if already_active and prev_bot is not None:
             bot = prev_bot
         else:
@@ -358,15 +360,21 @@ def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
             )
             user_bots[username][email] = bot
 
-            _update_acc(username, email, status="INITIALIZING")
+            # Login jarayonida timer 0 va displayName email dan ajratilgan
+            _update_acc(
+                username, email,
+                status="INITIALIZING",
+                timeLeft=0,
+                balance=0.000000,
+                displayName=email.split('@')[0],
+            )
             time.sleep(1)
             ok, _ = bot.login()
             if not ok:
-                _update_acc(username, email, status="ERROR")
+                _update_acc(username, email, status="ERROR", timeLeft=0)
                 return
 
             bot.update_info()
-            # Agar timer topilmasa, oldingi targetni ishlatamiz
             if bot.target_timestamp == 0 and prev_target > int(time.time()):
                 bot.target_timestamp = prev_target
 
@@ -376,7 +384,7 @@ def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
             status="LOGGED IN",
             balance=bot.balance,
             timeLeft=time_left,
-            displayName=bot.display_name or "",
+            displayName=bot.display_name or email.split('@')[0],
         )
 
         while True:
@@ -414,9 +422,9 @@ def _boot_bots(username: str, accounts: list) -> None:
                     "name": email,
                     "password": password,
                     "balance": 0.000000,
-                    "timeLeft": 3600,
+                    "timeLeft": 0,
                     "status": "PENDING",
-                    "displayName": "",
+                    "displayName": email.split('@')[0],
                 })
         threading.Thread(
             target=_run_bot,
@@ -469,8 +477,8 @@ async def add_account(payload: dict, username: str = Depends(_get_username)):
     with state_locks[username]:
         user_state[username].append({
             "name": email, "password": password,
-            "balance": 0.000000, "timeLeft": 3600,
-            "status": "PENDING", "displayName": "",
+            "balance": 0.000000, "timeLeft": 0,
+            "status": "PENDING", "displayName": email.split('@')[0],
         })
     with _data_lock:
         data = _load_data()
@@ -488,7 +496,6 @@ async def add_account(payload: dict, username: str = Depends(_get_username)):
 @app.get("/api/accounts")
 async def list_accounts(username: str = Depends(_get_username)):
     _ensure(username)
-    # Sahifa yangilanganda botlar ishga tushmagan bo'lsa, boot qilamiz
     with _data_lock:
         data = _load_data()
     user = data["users"].get(username)
@@ -515,15 +522,13 @@ async def update_account(payload: dict, username: str = Depends(_get_username)):
     _ensure(username)
     with state_locks[username]:
         running_bots[username].discard(email)
-        user_state[username] = [
-            a for a in user_state[username] if a["name"] != email
-        ]
+        user_state[username] = [a for a in user_state[username] if a["name"] != email]
     user_bots.get(username, {}).pop(email, None)
     with state_locks[username]:
         user_state[username].append({
             "name": email, "password": password,
-            "balance": 0.000000, "timeLeft": 3600,
-            "status": "PENDING", "displayName": "",
+            "balance": 0.000000, "timeLeft": 0,
+            "status": "PENDING", "displayName": email.split('@')[0],
         })
     threading.Thread(
         target=_run_bot,

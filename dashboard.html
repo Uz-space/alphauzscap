@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="uz">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>alphauzs — Faucet</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
@@ -12,212 +12,527 @@
       --ink: #171719;
       --muted: #74747b;
       --line: #e7e7eb;
-      --green: #159b79;
-      --red: #d93025;
-      --orange: #e07c24;
+      --dark: #171719;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    button, a, input, [role="button"] { outline: none; -webkit-tap-highlight-color: transparent; }
-    button:focus, button:focus-visible, a:focus, a:focus-visible, input:focus, input:focus-visible { outline: none; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, a, input, [role="button"] {
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus,
+    button:focus-visible,
+    a:focus,
+    a:focus-visible,
+    input:focus,
+    input:focus-visible {
+      outline: none;
+    }
 
     html, body {
-      height: auto; min-height: 100%; max-width: 100%;
-      overflow-x: hidden; overflow-y: auto; overflow-anchor: none;
-      scroll-behavior: smooth; scroll-padding-top: 55px;
+      height: auto;
+      min-height: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overflow-anchor: none;
+      scroll-behavior: smooth;
+      scroll-padding-top: 55px;
     }
 
     body {
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
     }
 
-    a { color: inherit; text-decoration: none; }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
-    /* ── Header ── */
+    /* Fixed Top Header */
     .header {
-      height: 50px; width: 100%; position: fixed; top: 0; left: 0; right: 0;
-      z-index: 1000; display: flex; align-items: center; justify-content: space-between;
-      padding: 0 15px; background: rgba(241,241,241,.18);
+      height: 50px;
+      width: 100%;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      background: rgba(241, 241, 241, .18);
     }
+
     .header-blur {
-      position: absolute; inset: 0; z-index: 0;
-      background: rgba(241,241,241,.18);
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background: rgba(241, 241, 241, .18);
       backdrop-filter: blur(5px) saturate(150%);
       -webkit-backdrop-filter: blur(5px) saturate(150%);
-      border-bottom: 2px solid #000; pointer-events: none;
+      border-bottom: 2px solid #000;
+      pointer-events: none;
     }
+
     .logo {
-      position: absolute; left: 50%; transform: translateX(-50%);
-      z-index: 1; color: #222; font-size: 20px; font-weight: 800;
-      letter-spacing: -.7px; white-space: nowrap; user-select: none;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1;
+      color: #222;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -.7px;
+      white-space: nowrap;
+      user-select: none;
     }
+
     .header-icon {
-      position: absolute; top: 5px; z-index: 2;
-      width: 40px; height: 40px; display: grid; place-items: center;
-      color: #222; user-select: none; cursor: pointer; border: 0;
-      background: transparent; padding: 0;
+      position: absolute;
+      top: 5px;
+      z-index: 2;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      color: #222;
+      user-select: none;
     }
+
     .header-icon.left { left: 10px; }
     .header-icon.right { right: 10px; }
+
     .header-icon svg {
-      width: 25px; height: 25px; display: block;
-      stroke: currentColor; fill: none; stroke-width: 2;
-      stroke-linecap: round; stroke-linejoin: round;
+      width: 25px;
+      height: 25px;
+      display: block;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
-    /* ── Dashboard ── */
-    .dashboard { display: block; width: 100%; min-height: 100vh; background: var(--bg); color: var(--ink); }
-    .dash-main { width: 100%; min-height: calc(100vh - 50px); padding: 55px 5px 5px; }
-    .dashboard-cards { display: flex; flex-direction: column; align-items: stretch; gap: 5px; width: 100%; }
-
-    /* ── Account Card ── */
-    .dashboard-card {
-      position: relative; flex: 0 0 50px; height: 50px; min-height: 50px; width: 100%;
-      background: #171719; border: 1px solid #171719; border-radius: 50px;
-      box-shadow: 0 8px 28px rgba(20,20,35,.05);
-      display: grid; grid-template-columns: 1fr 1fr 1fr;
-      align-items: center; padding: 0 20px;
-      color: #fff; font-size: 13px; font-weight: 600; letter-spacing: .1px;
-      cursor: pointer; user-select: none;
-      transition: background .15s;
-    }
-    .dashboard-card:active { background: #2d2d31; }
-    .card-username { justify-self: start; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .card-balance  { justify-self: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .card-timer    { justify-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
-
-    /* Status dot on card */
-    .card-username::before {
-      content: ''; display: inline-block;
-      width: 7px; height: 7px; border-radius: 50%;
-      margin-right: 7px; vertical-align: middle;
-      background: #555;
-    }
-    .dashboard-card[data-status="LOGGED IN"] .card-username::before,
-    .dashboard-card[data-status="SUCCESS"]   .card-username::before { background: var(--green); }
-    .dashboard-card[data-status="ERROR"]     .card-username::before { background: var(--red); }
-    .dashboard-card[data-status="PROCESSING"].card-username::before,
-    .dashboard-card[data-status="CONNECTING"].card-username::before,
-    .dashboard-card[data-status="RECONNECTING"].card-username::before { background: var(--orange); animation: pulse .9s infinite; }
-
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
-
-    @media (max-width: 380px) {
-      .dashboard-card { padding: 0 12px; font-size: 12px; }
+    /* Dashboard & Account Cards */
+    .dashboard {
+      display: block;
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
     }
 
-    /* Add button */
-    .add-account-card {
-      order: 999999; display: flex; align-items: center;
-      justify-content: center; gap: 8px;
-      color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer;
+    .dash-main {
+      width: 100%;
+      min-height: calc(100vh - 50px);
+      padding: 55px 5px 5px;
     }
 
-    /* ── Add Account Modal ── */
-    .account-modal {
-      display: none; position: fixed; inset: 0; z-index: 2000;
-      background: rgba(0,0,0,.48); align-items: center; justify-content: center; padding: 15px;
-    }
-    .account-modal.active { display: flex; }
-    .account-dialog {
-      width: min(460px,100%); background: #fff; border-radius: 28px;
-      padding: 25px; box-shadow: 0 20px 70px rgba(0,0,0,.25);
-    }
-    .account-dialog h2 { font-size: 20px; margin: 0 0 16px; text-align: center; }
-    .account-dialog label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
-    .account-dialog input {
-      display: block; width: 100%; height: 46px; margin-top: 7px;
-      border: 1px solid #dedee5; border-radius: 12.5px;
-      padding: 0 13px; font: 14px Inter, sans-serif;
-    }
-    .account-dialog input:focus { border-color: #171719; }
-    .account-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
-    .account-dialog button {
-      width: 100%; height: 44px; padding: 0 20px; border: 0;
-      border-radius: 50px; background: #171719; color: #fff;
-      font-weight: 700; cursor: pointer;
-    }
-    .account-dialog button.cancel { background: #eee; color: #222; }
-    .modal-msg { min-height: 18px; margin-top: 10px; text-align: center; color: var(--red); font-size: 12px; }
-
-    /* ── Account Detail Drawer ── */
-    .drawer-trigger { border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; }
-    .drawer-overlay {
-      position: fixed; inset: 0; z-index: 3000;
-      background: rgba(0,0,0,.38); opacity: 0; visibility: hidden;
-      transition: opacity .28s ease, visibility .28s ease;
-    }
-    .drawer-overlay.active { opacity: 1; visibility: visible; }
-    .bottom-drawer {
-      position: fixed; left: 5px; right: 5px; bottom: 5px; z-index: 3001;
-      max-height: min(82dvh,680px); min-height: 260px;
-      background: #fff; border-radius: 28px;
-      padding: 12px 24px calc(26px + env(safe-area-inset-bottom));
-      box-shadow: 0 -18px 55px rgba(0,0,0,.16);
-      transform: translateY(105%); visibility: hidden;
-      transition: transform .34s cubic-bezier(.2,.8,.2,1), visibility .34s;
-      overflow: auto; overscroll-behavior: contain;
-    }
-    .bottom-drawer.active { transform: translateY(0); visibility: visible; }
-    .drawer-handle { width: 42px; height: 5px; border-radius: 99px; background: #d8d8de; margin: 0 auto 20px; }
-    body.drawer-open { overflow: hidden; }
-
-    /* ── Settings Drawer ── */
-    .settings-content { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
-    .settings-user-card { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: #f5f5f7; border-radius: 25px; }
-    .settings-avatar { width: 46px; height: 46px; border-radius: 50%; background: #171719; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; flex-shrink: 0; }
-    .settings-user-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .settings-user-label { font-size: 11px; font-weight: 600; color: #85858c; text-transform: uppercase; letter-spacing: .04em; }
-    .settings-username { font-size: 17px; font-weight: 800; color: #171719; letter-spacing: -.3px; }
-    .settings-btn {
-      height: 48px; border: 0; border-radius: 50px;
-      font: 700 13px Inter, sans-serif; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center;
-      gap: 7px; user-select: none; transition: transform .18s ease, background .18s ease;
+    .dashboard-cards {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
       width: 100%;
     }
+
+    .dashboard-card {
+      position: relative;
+      flex: 0 0 50px;
+      height: 50px;
+      min-height: 50px;
+      width: 100%;
+      background: #171719;
+      border: 1px solid #171719;
+      border-radius: 50px;
+      box-shadow: 0 8px 28px rgba(20, 20, 35, .05);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      align-items: center;
+      padding: 0 20px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .1px;
+    }
+
+    .card-username {
+      justify-self: center;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-balance, .card-timer {
+      justify-self: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 380px) {
+      .dashboard-card {
+        padding: 0 12px;
+        font-size: 12px;
+      }
+    }
+
+    .add-account-card {
+      order: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #fff;
+      font: 600 14px Inter, sans-serif;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Add Account Modal */
+    .account-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(0, 0, 0, .48);
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+    }
+
+    .account-modal.active { display: flex; }
+
+    .account-dialog {
+      width: min(460px, 100%);
+      background: #fff;
+      border-radius: 50px;
+      padding: 25px;
+      box-shadow: 0 20px 70px rgba(0, 0, 0, .25);
+    }
+
+    .account-dialog h2 {
+      font-size: 20px;
+      margin: 0 0 16px;
+      text-align: center;
+    }
+
+    .account-dialog label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .account-dialog input {
+      display: block;
+      width: 100%;
+      height: 46px;
+      margin-top: 7px;
+      border: 1px solid #dedee5;
+      border-radius: 12.5px;
+      padding: 0 13px;
+      font: 14px Inter, sans-serif;
+      outline: none;
+    }
+
+    .account-dialog input:focus { border-color: #171719; }
+
+    .account-dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+      width: 100%;
+    }
+
+    .account-dialog button {
+      width: 100%;
+      height: 44px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 50px;
+      background: #171719;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .account-dialog button.cancel {
+      background: #eee;
+      color: #222;
+    }
+
+    .account-dialog-msg {
+      min-height: 16px;
+      margin-top: 10px;
+      text-align: center;
+      color: #d93025;
+      font-size: 12px;
+    }
+
+    /* Bottom Drawers (Settings & Notification) */
+    .drawer-trigger {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background: rgba(0, 0, 0, .38);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .28s ease, visibility .28s ease;
+    }
+
+    .drawer-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .bottom-drawer {
+      position: fixed;
+      left: 5px;
+      right: 5px;
+      bottom: 5px;
+      z-index: 3001;
+      width: auto;
+      max-height: min(82dvh, 680px);
+      min-height: 260px;
+      background: #fff;
+      border-radius: 50px;
+      padding: 12px 24px calc(26px + env(safe-area-inset-bottom));
+      box-shadow: 0 -18px 55px rgba(0, 0, 0, .16);
+      transform: translateY(105%);
+      visibility: hidden;
+      transition: transform .34s cubic-bezier(.2, .8, .2, 1), visibility .34s;
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+
+    .bottom-drawer.active {
+      transform: translateY(0);
+      visibility: visible;
+    }
+
+    .drawer-handle {
+      width: 42px;
+      height: 5px;
+      border-radius: 99px;
+      background: #d8d8de;
+      margin: 0 auto 20px;
+    }
+
+    body.drawer-open { overflow: hidden; }
+
+    /* Notification Drawer Empty State */
+    .notification-empty {
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .notification-empty-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 19px;
+      background: #f2f2f4;
+      color: #777;
+      display: grid;
+      place-items: center;
+      font-size: 25px;
+      margin-bottom: 15px;
+    }
+
+    .notification-empty strong {
+      font-size: 15px;
+      margin-bottom: 7px;
+    }
+
+    .notification-empty p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #85858c;
+      max-width: 300px;
+    }
+
+    /* Settings Drawer Content */
+    .settings-content {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-top: 4px;
+      width: 100%;
+    }
+
+    .settings-user-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      background: #f5f5f7;
+      border-radius: 25px;
+    }
+
+    .settings-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #171719;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .settings-user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .settings-user-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #85858c;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .settings-username {
+      font-size: 17px;
+      font-weight: 800;
+      color: #171719;
+      letter-spacing: -.3px;
+    }
+
+    .settings-api-box {
+      background: #f5f5f7;
+      border-radius: 25px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-api-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .settings-api-head label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #171719;
+    }
+
+    .settings-api-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: #85858c;
+    }
+
+    .settings-api-input {
+      width: 100%;
+      height: 48px;
+      border: 1px solid #e2e2e8;
+      border-radius: 20px;
+      padding: 0 16px;
+      background: #fff;
+      font: 14px Inter, sans-serif;
+      color: #171719;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .settings-api-input:focus { border-color: #171719; }
+
+    .settings-api-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .settings-btn {
+      height: 48px;
+      border: 0;
+      border-radius: 50px;
+      font: 700 13px Inter, sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      user-select: none;
+      transition: transform .18s ease, background .18s ease;
+    }
+
     .settings-btn:active { transform: scale(.98); }
-    .settings-btn-logout { background: #feecec; color: var(--red); font-size: 14px; margin-top: 2px; }
+
+    .settings-btn-save {
+      background: #171719;
+      color: #fff;
+    }
+
+    .settings-btn-save:hover { background: #2d2d31; }
+
+    .settings-btn-delete {
+      background: #fff;
+      color: #171719;
+      border: 1px solid #e2e2e8;
+    }
+
+    .settings-btn-delete:hover { background: #ececf0; }
+
+    .settings-btn-logout {
+      width: 100%;
+      height: 50px;
+      background: #feecec;
+      color: #d93025;
+      font-size: 14px;
+      margin-top: 2px;
+    }
+
     .settings-btn-logout:hover { background: #fddcdc; }
 
-    /* ── Notification Drawer ── */
-    .notification-empty {
-      min-height: 180px; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center; padding: 20px;
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .drawer-overlay, .bottom-drawer { transition: none; }
     }
-    .notification-empty-icon {
-      width: 58px; height: 58px; border-radius: 19px; background: #f2f2f4;
-      color: #777; display: grid; place-items: center; font-size: 25px; margin-bottom: 15px;
-    }
-    .notification-empty strong { font-size: 15px; margin-bottom: 7px; }
-    .notification-empty p { font-size: 13px; line-height: 1.6; color: #85858c; max-width: 300px; }
 
-    /* ── Account Detail Drawer ── */
-    .acc-detail-content { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
-    .acc-detail-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: #f5f5f7; border-radius: 20px; }
-    .acc-detail-label { font-size: 12px; font-weight: 600; color: #85858c; text-transform: uppercase; letter-spacing: .04em; }
-    .acc-detail-value { font-size: 15px; font-weight: 700; color: #171719; }
-    .acc-detail-status { font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 50px; background: #eee; color: #555; }
-    .acc-detail-status.ok   { background: #e3f8f3; color: var(--green); }
-    .acc-detail-status.err  { background: #feecec; color: var(--red); }
-    .acc-detail-status.busy { background: #fff3e0; color: var(--orange); }
-    .acc-detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
-    .acc-detail-btn { height: 46px; border: 0; border-radius: 50px; font: 700 13px Inter, sans-serif; cursor: pointer; }
-    .acc-detail-btn-delete { background: #feecec; color: var(--red); }
-    .acc-detail-btn-delete:hover { background: #fddcdc; }
-    .acc-detail-btn-close { background: #171719; color: #fff; }
-
-    /* ── Auth Modal ── */
-    .auth-modal {
-      position: fixed; inset: 0; z-index: 5000;
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px; background: var(--bg);
-    }
+    /* Login / Sign up modal */
+    .auth-modal { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); }
     body:not(.authenticated) #dashboardView { display: none; }
     body.authenticated .auth-modal { display: none; }
     .auth-modal[hidden] { display: none; }
-    .auth-dialog { width: min(400px,100%); background: #fff; border-radius: 28px; padding: 26px; box-shadow: 0 20px 70px rgba(0,0,0,.25); }
+    .auth-dialog { width: min(400px, 100%); background: #fff; border-radius: 28px; padding: 26px; box-shadow: 0 20px 70px rgba(0,0,0,.25); }
     .auth-dialog h2 { text-align: center; font-size: 22px; margin-bottom: 7px; }
     .auth-subtitle { text-align: center; color: #74747b; font-size: 13px; margin-bottom: 20px; }
     .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: 35px; padding: 3px; background: #f2f2f4; border-radius: 50px; margin-bottom: 18px; }
@@ -227,31 +542,27 @@
     .auth-dialog input { display: block; width: 100%; height: 46px; margin-top: 7px; border: 1px solid #dedee5; border-radius: 12px; padding: 0 13px; font: 14px Inter, sans-serif; }
     .auth-dialog input:focus { outline: none; border-color: #171719; }
     .auth-submit { width: 100%; height: 46px; margin-top: 6px; border: 0; border-radius: 50px; background: #171719; color: #fff; font-weight: 700; cursor: pointer; }
-    .auth-message { min-height: 18px; margin-top: 12px; text-align: center; color: var(--red); font-size: 12px; }
+    .auth-message { min-height: 18px; margin-top: 12px; text-align: center; color: #d93025; font-size: 12px; }
 
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .drawer-overlay, .bottom-drawer { transition: none; }
-    }
   </style>
 </head>
 <body>
 
-  <!-- AUTH MODAL -->
+
   <div class="auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-dialog">
       <h2 id="authTitle">Welcome back</h2>
       <p class="auth-subtitle" id="authSubtitle">Log in to your account</p>
-      <div class="auth-tabs" role="tablist">
+      <div class="auth-tabs" role="tablist" aria-label="Account access">
         <button type="button" class="active" id="loginTab" role="tab" aria-selected="true">Login</button>
         <button type="button" id="signupTab" role="tab" aria-selected="false">Sign Up</button>
       </div>
       <form id="authForm">
         <label>Username
-          <input id="authUsername" type="text" autocomplete="username" placeholder="Username" required>
+          <input id="authUsername" name="username" type="text" autocomplete="username" placeholder="Enter username" required>
         </label>
         <label>Password
-          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password" minlength="6" required>
+          <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter password" minlength="6" required>
         </label>
         <button class="auth-submit" id="authSubmit" type="submit">Login</button>
         <p class="auth-message" id="authMessage" aria-live="polite"></p>
@@ -259,18 +570,18 @@
     </div>
   </div>
 
-  <!-- DASHBOARD -->
   <section class="dashboard" id="dashboardView">
+    <!-- Top Header -->
     <header class="header">
       <div class="header-blur"></div>
       <a class="logo" href="#dashboard">alphauzs</a>
-      <button class="header-icon left" id="settingsTrigger" type="button" aria-label="Settings">
+      <button class="header-icon left drawer-trigger settings-trigger" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settingsDrawer" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.7 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 8.92a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 8.9V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
       </button>
-      <button class="header-icon right" id="notificationTrigger" type="button" aria-label="Notifications">
+      <button class="header-icon right drawer-trigger notification-trigger" type="button" aria-label="Notifications" aria-haspopup="dialog" aria-controls="notificationDrawer" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
           <path d="M10 21h4"/>
@@ -278,37 +589,32 @@
       </button>
     </header>
 
+    <!-- Main Account Cards -->
     <main class="dash-main">
-      <section class="dashboard-cards" id="cardContainer" aria-label="Accounts">
+      <section class="dashboard-cards" id="cardContainer" aria-label="Cards">
         <button class="dashboard-card add-account-card" id="addAccountButton" type="button">
           <span aria-hidden="true">＋</span> Add Account
         </button>
       </section>
 
       <!-- Add Account Modal -->
-      <div class="account-modal" id="accountModal" role="dialog" aria-modal="true">
+      <div class="account-modal" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountLoginTitle">
         <div class="account-dialog">
-          <h2>Add Account</h2>
-          <label>Email / Username
-            <input id="newAccEmail" type="text" placeholder="tronpick email">
-          </label>
-          <label>Password
-            <input id="newAccPassword" type="password" placeholder="tronpick password">
-          </label>
-          <label>API Key (2captcha / sctg)
-            <input id="newAccApiKey" type="text" placeholder="captcha solver api key">
-          </label>
+          <h2 id="accountLoginTitle">Add Account</h2>
+          <label>Email / Username<input id="newAccountEmail" name="email" type="text" autocomplete="username" placeholder="TronPick email"></label>
+          <label>Password<input id="newAccountPassword" name="password" type="password" autocomplete="current-password" placeholder="TronPick password"></label>
+          <label>API Key<input id="newAccountApiKey" name="api_key" type="text" autocomplete="off" placeholder="2captcha / sctg API key"></label>
           <div class="account-dialog-actions">
             <button class="cancel" id="cancelAccountAdd" type="button">Cancel</button>
             <button id="confirmAccountAdd" type="button">Add</button>
           </div>
-          <p class="modal-msg" id="modalMsg"></p>
+          <p class="account-dialog-msg" id="accountDialogMsg"></p>
         </div>
       </div>
     </main>
   </section>
 
-  <!-- Overlay -->
+  <!-- Shared Drawer Overlay -->
   <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
 
   <!-- Settings Drawer -->
@@ -316,12 +622,25 @@
     <div class="drawer-handle" aria-hidden="true"></div>
     <div class="settings-content">
       <div class="settings-user-card">
-        <div class="settings-avatar" id="settingsAvatar">U</div>
+        <div class="settings-avatar" id="settingsAvatar" aria-hidden="true">U</div>
         <div class="settings-user-info">
           <span class="settings-user-label">Username</span>
           <span class="settings-username" id="settingsUsername">—</span>
         </div>
       </div>
+
+      <div class="settings-api-box">
+        <div class="settings-api-head">
+          <label for="settingsApiKeyInput">Default API Key</label>
+          <span class="settings-api-status" id="apiKeyStatus">Not saved</span>
+        </div>
+        <input class="settings-api-input" id="settingsApiKeyInput" type="text" placeholder="Enter API key..." autocomplete="off">
+        <div class="settings-api-actions">
+          <button class="settings-btn settings-btn-save" id="saveApiKeyBtn" type="button">Save</button>
+          <button class="settings-btn settings-btn-delete" id="deleteApiKeyBtn" type="button">Delete</button>
+        </div>
+      </div>
+
       <button class="settings-btn settings-btn-logout" id="settingsLogoutBtn" type="button">Log out</button>
     </div>
   </section>
@@ -336,411 +655,402 @@
     </div>
   </section>
 
-  <!-- Account Detail Drawer -->
-  <section class="bottom-drawer" id="accDetailDrawer" role="dialog" aria-modal="true" aria-label="Account detail" aria-hidden="true">
-    <div class="drawer-handle" aria-hidden="true"></div>
-    <div class="acc-detail-content" id="accDetailContent"></div>
-  </section>
-
   <script>
-  (() => {
-    'use strict';
+    (() => {
+      'use strict';
 
-    // ── State ─────────────────────────────────────────────────────────────────
-    let TOKEN    = localStorage.getItem('alpha_token') || '';
-    let USERNAME = localStorage.getItem('alpha_user')  || '';
-    let WS       = null;
+      // ── State ────────────────────────────────────────────────────────────────
+      let TOKEN    = localStorage.getItem('alpha_token') || '';
+      let USERNAME = localStorage.getItem('alpha_user')  || '';
+      let WS       = null;
+      let wsReconnectTimer = null;
 
-    const API = window.location.origin;  // same origin as the FastAPI server
+      const API = window.location.origin;
 
-    // ── DOM refs ──────────────────────────────────────────────────────────────
-    const authModal         = document.getElementById('authModal');
-    const authForm          = document.getElementById('authForm');
-    const authUsername      = document.getElementById('authUsername');
-    const authPassword      = document.getElementById('authPassword');
-    const authMessage       = document.getElementById('authMessage');
-    const authTitle         = document.getElementById('authTitle');
-    const authSubtitle      = document.getElementById('authSubtitle');
-    const authSubmit        = document.getElementById('authSubmit');
-    const loginTab          = document.getElementById('loginTab');
-    const signupTab         = document.getElementById('signupTab');
-    const cardContainer     = document.getElementById('cardContainer');
-    const addAccountButton  = document.getElementById('addAccountButton');
-    const accountModal      = document.getElementById('accountModal');
-    const newAccEmail       = document.getElementById('newAccEmail');
-    const newAccPassword    = document.getElementById('newAccPassword');
-    const newAccApiKey      = document.getElementById('newAccApiKey');
-    const modalMsg          = document.getElementById('modalMsg');
-    const overlay           = document.getElementById('drawerOverlay');
-    const settingsDrawer    = document.getElementById('settingsDrawer');
-    const notificationDrawer= document.getElementById('notificationDrawer');
-    const accDetailDrawer   = document.getElementById('accDetailDrawer');
-    const accDetailContent  = document.getElementById('accDetailContent');
-    const settingsUsername  = document.getElementById('settingsUsername');
-    const settingsAvatar    = document.getElementById('settingsAvatar');
-    const settingsLogoutBtn = document.getElementById('settingsLogoutBtn');
-    const settingsTrigger   = document.getElementById('settingsTrigger');
-    const notificationTrigger = document.getElementById('notificationTrigger');
+      // ── DOM ──────────────────────────────────────────────────────────────────
+      const authModal      = document.getElementById('authModal');
+      const authForm       = document.getElementById('authForm');
+      const authUsername   = document.getElementById('authUsername');
+      const authPassword   = document.getElementById('authPassword');
+      const authMessage    = document.getElementById('authMessage');
+      const authTitle      = document.getElementById('authTitle');
+      const authSubtitle   = document.getElementById('authSubtitle');
+      const authSubmit     = document.getElementById('authSubmit');
+      const loginTab       = document.getElementById('loginTab');
+      const signupTab      = document.getElementById('signupTab');
+      let authMode = 'login';
 
-    // ── Drawer system ─────────────────────────────────────────────────────────
-    const allDrawers = [settingsDrawer, notificationDrawer, accDetailDrawer];
-
-    const closeAllDrawers = () => {
-      allDrawers.forEach(d => {
-        d.classList.remove('active');
-        d.setAttribute('aria-hidden', 'true');
-      });
-      overlay.classList.remove('active');
-      overlay.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('drawer-open');
-    };
-
-    const openDrawer = d => {
-      closeAllDrawers();
-      d.classList.add('active');
-      d.setAttribute('aria-hidden', 'false');
-      overlay.classList.add('active');
-      overlay.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('drawer-open');
-    };
-
-    settingsTrigger.addEventListener('click',      () => openDrawer(settingsDrawer));
-    notificationTrigger.addEventListener('click',  () => openDrawer(notificationDrawer));
-    overlay.addEventListener('click', closeAllDrawers);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAllDrawers(); });
-
-    // Swipe-down to close
-    allDrawers.forEach(drawer => {
-      let startY = 0, curY = 0, dragging = false;
-      drawer.addEventListener('touchstart', e => {
-        if (!e.touches.length || drawer.scrollTop > 0) return;
-        startY = curY = e.touches[0].clientY; dragging = true;
-        drawer.style.transition = 'none';
-      }, { passive: true });
-      drawer.addEventListener('touchmove', e => {
-        if (!dragging || !e.touches.length) return;
-        curY = e.touches[0].clientY;
-        const diff = curY - startY;
-        if (diff > 0) drawer.style.transform = `translateY(${diff}px)`;
-      }, { passive: true });
-      const finish = () => {
-        if (!dragging) return; dragging = false;
-        const dist = Math.max(0, curY - startY);
-        drawer.style.transition = '';
-        if (dist > 80) closeAllDrawers(); else drawer.style.transform = '';
+      // ── Auth mode toggle ─────────────────────────────────────────────────────
+      const setAuthMode = (mode) => {
+        authMode = mode;
+        const signup = mode === 'signup';
+        authTitle.textContent    = signup ? 'Create account' : 'Welcome back';
+        authSubtitle.textContent = signup ? 'Sign up to get started' : 'Log in to your account';
+        authSubmit.textContent   = signup ? 'Create Account' : 'Login';
+        authPassword.autocomplete = signup ? 'new-password' : 'current-password';
+        loginTab.classList.toggle('active', !signup);
+        signupTab.classList.toggle('active', signup);
+        loginTab.setAttribute('aria-selected', String(!signup));
+        signupTab.setAttribute('aria-selected', String(signup));
+        authMessage.textContent = '';
       };
-      drawer.addEventListener('touchend', finish, { passive: true });
-      drawer.addEventListener('touchcancel', finish, { passive: true });
-    });
+      loginTab.addEventListener('click', () => setAuthMode('login'));
+      signupTab.addEventListener('click', () => setAuthMode('signup'));
 
-    // ── Auth ──────────────────────────────────────────────────────────────────
-    let authMode = 'login';
+      // ── Enter dashboard ──────────────────────────────────────────────────────
+      const showDashboard = (token, username) => {
+        TOKEN    = token;
+        USERNAME = username;
+        localStorage.setItem('alpha_token', token);
+        localStorage.setItem('alpha_user',  username);
+        document.body.classList.add('authenticated');
+        authModal.hidden = true;
+        document.querySelector('.settings-username').textContent = username;
+        document.querySelector('.settings-avatar').textContent   = (username[0] || 'U').toUpperCase();
+        connectWS();
+      };
 
-    const setAuthMode = mode => {
-      authMode = mode;
-      const su = mode === 'signup';
-      authTitle.textContent    = su ? 'Create account' : 'Welcome back';
-      authSubtitle.textContent = su ? 'Sign up to get started' : 'Log in to your account';
-      authSubmit.textContent   = su ? 'Create Account' : 'Login';
-      authPassword.autocomplete = su ? 'new-password' : 'current-password';
-      loginTab.classList.toggle('active', !su);
-      signupTab.classList.toggle('active', su);
-      loginTab.setAttribute('aria-selected', String(!su));
-      signupTab.setAttribute('aria-selected', String(su));
-      authMessage.textContent = '';
-    };
-    loginTab.addEventListener('click',  () => setAuthMode('login'));
-    signupTab.addEventListener('click', () => setAuthMode('signup'));
-
-    const enterDashboard = (token, user) => {
-      TOKEN    = token;
-      USERNAME = user;
-      localStorage.setItem('alpha_token', token);
-      localStorage.setItem('alpha_user',  user);
-      document.body.classList.add('authenticated');
-      authModal.hidden = true;
-      settingsUsername.textContent = user;
-      settingsAvatar.textContent   = (user[0] || 'U').toUpperCase();
-      connectWS();
-    };
-
-    authForm.addEventListener('submit', async e => {
-      e.preventDefault();
-      const user = authUsername.value.trim();
-      const pass = authPassword.value;
-      if (!user || pass.length < 6) {
-        authMessage.textContent = 'Username va parol (kamida 6 belgi) kiriting.';
-        return;
-      }
-      authSubmit.disabled = true;
-      authSubmit.textContent = 'Kutilmoqda...';
-      try {
-        const endpoint = authMode === 'signup' ? '/api/register' : '/api/login';
-        const res = await fetch(API + endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: user, password: pass }),
-        });
-        const data = await res.json();
-        if (data.ok) {
-          enterDashboard(data.token, data.username);
-          authPassword.value = '';
-        } else {
-          authMessage.textContent = data.error || 'Xato yuz berdi.';
+      // ── Auth submit ──────────────────────────────────────────────────────────
+      authForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const username = authUsername.value.trim();
+        const password = authPassword.value;
+        if (!username || password.length < 6) {
+          authMessage.textContent = 'Enter a username and a password (at least 6 characters).';
+          return;
         }
-      } catch {
-        authMessage.textContent = 'Server bilan aloqa yo\'q.';
-      } finally {
-        authSubmit.disabled = false;
-        authSubmit.textContent = authMode === 'signup' ? 'Create Account' : 'Login';
-      }
-    });
-
-    // ── WebSocket ─────────────────────────────────────────────────────────────
-    let wsReconnectTimer = null;
-
-    const connectWS = () => {
-      if (!TOKEN) return;
-      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-      const url   = `${proto}://${location.host}/ws?token=${TOKEN}`;
-      if (WS) { try { WS.close(); } catch(_) {} }
-
-      WS = new WebSocket(url);
-
-      WS.addEventListener('message', e => {
+        authSubmit.disabled     = true;
+        authSubmit.textContent  = '...';
+        authMessage.textContent = '';
         try {
-          const msg = JSON.parse(e.data);
-          if (msg.type === 'state') renderAccounts(msg.accounts);
-        } catch(_) {}
+          const endpoint = authMode === 'signup' ? '/api/register' : '/api/login';
+          const res  = await fetch(API + endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            authPassword.value = '';
+            showDashboard(data.token, data.username);
+          } else {
+            authMessage.textContent = data.error || 'Xato yuz berdi.';
+          }
+        } catch {
+          authMessage.textContent = 'Server bilan aloqa yo\'q.';
+        } finally {
+          authSubmit.disabled    = false;
+          authSubmit.textContent = authMode === 'signup' ? 'Create Account' : 'Login';
+        }
       });
 
-      WS.addEventListener('close', () => {
-        // Auto-reconnect after 3s — handles network hiccups gracefully
+      // ── Drawers ──────────────────────────────────────────────────────────────
+      const overlay              = document.getElementById('drawerOverlay');
+      const settingsTrigger      = document.querySelector('.settings-trigger');
+      const settingsDrawer       = document.getElementById('settingsDrawer');
+      const notificationTrigger  = document.querySelector('.notification-trigger');
+      const notificationDrawer   = document.getElementById('notificationDrawer');
+
+      const drawers = [
+        { drawer: settingsDrawer,      trigger: settingsTrigger },
+        { drawer: notificationDrawer,  trigger: notificationTrigger },
+      ];
+
+      const closeAllDrawers = () => {
+        drawers.forEach(({ drawer, trigger }) => {
+          drawer.style.transform = '';
+          drawer.classList.remove('active');
+          drawer.setAttribute('aria-hidden', 'true');
+          if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        });
+        overlay.classList.remove('active');
+        overlay.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('drawer-open');
+      };
+
+      const openDrawer = (targetDrawer, targetTrigger) => {
+        closeAllDrawers();
+        targetDrawer.classList.add('active');
+        targetDrawer.setAttribute('aria-hidden', 'false');
+        overlay.classList.add('active');
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('drawer-open');
+        if (targetTrigger) targetTrigger.setAttribute('aria-expanded', 'true');
+      };
+
+      settingsTrigger.addEventListener('click', () => openDrawer(settingsDrawer, settingsTrigger));
+      notificationTrigger.addEventListener('click', () => openDrawer(notificationDrawer, notificationTrigger));
+      overlay.addEventListener('click', closeAllDrawers);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllDrawers(); });
+
+      // Swipe / Drag down to close
+      drawers.forEach(({ drawer }) => {
+        let startY = 0, currentY = 0, dragging = false;
+
+        drawer.addEventListener('touchstart', (e) => {
+          if (!e.touches.length || drawer.scrollTop > 0) return;
+          startY = currentY = e.touches[0].clientY;
+          dragging = true;
+          drawer.style.transition = 'none';
+        }, { passive: true });
+
+        drawer.addEventListener('touchmove', (e) => {
+          if (!dragging || !e.touches.length) return;
+          currentY = e.touches[0].clientY;
+          const diff = currentY - startY;
+          if (diff > 0) drawer.style.transform = `translateY(${diff}px)`;
+        }, { passive: true });
+
+        const finishDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          const distance = Math.max(0, currentY - startY);
+          drawer.style.transition = '';
+          if (distance > 80) closeAllDrawers();
+          else drawer.style.transform = '';
+        };
+
+        drawer.addEventListener('touchend', finishDrag, { passive: true });
+        drawer.addEventListener('touchcancel', finishDrag, { passive: true });
+
+        drawer.addEventListener('mousedown', (e) => {
+          if (['INPUT', 'BUTTON'].includes(e.target.tagName)) return;
+          startY = currentY = e.clientY;
+          dragging = true;
+          drawer.style.transition = 'none';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+          if (!dragging) return;
+          currentY = e.clientY;
+          const diff = currentY - startY;
+          if (diff > 0) drawer.style.transform = `translateY(${diff}px)`;
+        });
+
+        document.addEventListener('mouseup', finishDrag);
+      });
+
+      // ── Settings: API Key & Logout ───────────────────────────────────────────
+      const API_STORAGE_KEY = 'alphauzs_api_key';
+      const apiKeyInput     = document.getElementById('settingsApiKeyInput');
+      const apiKeyStatus    = document.getElementById('apiKeyStatus');
+      const saveApiKeyBtn   = document.getElementById('saveApiKeyBtn');
+      const deleteApiKeyBtn = document.getElementById('deleteApiKeyBtn');
+      const settingsLogoutBtn = document.getElementById('settingsLogoutBtn');
+
+      const syncApiState = () => {
+        const savedKey = localStorage.getItem(API_STORAGE_KEY) || '';
+        apiKeyInput.value         = savedKey;
+        apiKeyStatus.textContent  = savedKey ? 'Saved' : 'Not saved';
+        apiKeyStatus.style.color  = savedKey ? '#159b79' : '#85858c';
+      };
+      syncApiState();
+
+      saveApiKeyBtn.addEventListener('click', () => {
+        const val = apiKeyInput.value.trim();
+        if (!val) {
+          apiKeyStatus.textContent = 'Enter a key!';
+          apiKeyStatus.style.color = '#d93025';
+          apiKeyInput.focus();
+          return;
+        }
+        localStorage.setItem(API_STORAGE_KEY, val);
+        apiKeyStatus.textContent = 'Saved ✓';
+        apiKeyStatus.style.color = '#159b79';
+      });
+
+      deleteApiKeyBtn.addEventListener('click', () => {
+        localStorage.removeItem(API_STORAGE_KEY);
+        apiKeyInput.value        = '';
+        apiKeyStatus.textContent = 'Deleted';
+        apiKeyStatus.style.color = '#85858c';
+      });
+
+      settingsLogoutBtn.addEventListener('click', () => {
+        closeAllDrawers();
+        TOKEN = ''; USERNAME = '';
+        localStorage.removeItem('alpha_token');
+        localStorage.removeItem('alpha_user');
+        if (WS) { try { WS.close(); } catch(_) {} WS = null; }
         clearTimeout(wsReconnectTimer);
-        wsReconnectTimer = setTimeout(connectWS, 3000);
+        // Clear all account cards
+        cardMap.forEach(c => c.remove());
+        cardMap.clear();
+        document.body.classList.remove('authenticated');
+        authModal.hidden = false;
+        authUsername.value = '';
+        authPassword.value = '';
+        setAuthMode('login');
+        authUsername.focus({ preventScroll: true });
       });
 
-      WS.addEventListener('error', () => {
-        try { WS.close(); } catch(_) {}
-      });
-    };
+      // ── WebSocket ────────────────────────────────────────────────────────────
+      const connectWS = () => {
+        if (!TOKEN) return;
+        const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        const url   = `${proto}://${location.host}/ws?token=${TOKEN}`;
+        if (WS) { try { WS.close(); } catch(_) {} }
 
-    // ── Account Cards ─────────────────────────────────────────────────────────
-    // Keyed by email → <div> so we patch in-place instead of full re-render.
-    // This prevents 50+ cards from flickering every second.
-    const cardMap = new Map();
+        WS = new WebSocket(url);
 
-    const fmtTimer = secs => {
-      const s = Math.max(0, Math.round(secs));
-      const m = Math.floor(s / 60);
-      const sec = s % 60;
-      return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
-    };
-
-    const statusClass = status => {
-      const s = (status || '').toUpperCase();
-      if (['LOGGED IN','SUCCESS'].includes(s))                        return 'ok';
-      if (['ERROR'].includes(s))                                      return 'err';
-      if (['PROCESSING','CONNECTING','RECONNECTING'].includes(s))     return 'busy';
-      return '';
-    };
-
-    const renderAccounts = accounts => {
-      const addBtn = document.getElementById('addAccountButton');
-      const seen   = new Set();
-
-      accounts.forEach(acc => {
-        const email = acc.name;
-        seen.add(email);
-
-        if (cardMap.has(email)) {
-          // Patch existing card — no DOM thrash
-          const card = cardMap.get(email);
-          card.dataset.status = acc.status || '';
-          card.querySelector('.card-username').textContent = email;
-          card.querySelector('.card-balance').textContent  = parseFloat(acc.balance || 0).toFixed(6);
-          card.querySelector('.card-timer').textContent    = fmtTimer(acc.timeLeft || 0);
-        } else {
-          // Create new card
-          const card = document.createElement('div');
-          card.className   = 'dashboard-card';
-          card.dataset.status = acc.status || '';
-          card.dataset.email  = email;
-          card.innerHTML = `
-            <span class="card-username"></span>
-            <span class="card-balance"></span>
-            <span class="card-timer"></span>
-          `;
-          card.querySelector('.card-username').textContent = email;
-          card.querySelector('.card-balance').textContent  = parseFloat(acc.balance || 0).toFixed(6);
-          card.querySelector('.card-timer').textContent    = fmtTimer(acc.timeLeft || 0);
-          card.addEventListener('click', () => openAccDetail(acc));
-          cardContainer.insertBefore(card, addBtn);
-          cardMap.set(email, card);
-        }
-      });
-
-      // Remove cards for deleted accounts
-      cardMap.forEach((card, email) => {
-        if (!seen.has(email)) {
-          card.remove();
-          cardMap.delete(email);
-        }
-      });
-    };
-
-    // Live timer tick — just formats the existing timeLeft server value down
-    // so cards still count between WebSocket pushes
-    setInterval(() => {
-      cardMap.forEach((card, email) => {
-        const timerEl = card.querySelector('.card-timer');
-        if (!timerEl) return;
-        const cur = timerEl.textContent;
-        const [mm, ss] = cur.split(':').map(Number);
-        const total = mm * 60 + ss;
-        if (total > 0) timerEl.textContent = fmtTimer(total - 1);
-      });
-    }, 1000);
-
-    // ── Account Detail Drawer ─────────────────────────────────────────────────
-    let detailEmail = null;
-
-    const openAccDetail = acc => {
-      detailEmail = acc.name;
-      const sc = statusClass(acc.status);
-      accDetailContent.innerHTML = `
-        <div class="acc-detail-row">
-          <span class="acc-detail-label">Email</span>
-          <span class="acc-detail-value" style="font-size:13px;word-break:break-all">${acc.name}</span>
-        </div>
-        <div class="acc-detail-row">
-          <span class="acc-detail-label">Balance</span>
-          <span class="acc-detail-value">${parseFloat(acc.balance||0).toFixed(6)} TRX</span>
-        </div>
-        <div class="acc-detail-row">
-          <span class="acc-detail-label">Status</span>
-          <span class="acc-detail-status ${sc}">${acc.status || 'UNKNOWN'}</span>
-        </div>
-        <div class="acc-detail-row">
-          <span class="acc-detail-label">Next claim</span>
-          <span class="acc-detail-value">${fmtTimer(acc.timeLeft||0)}</span>
-        </div>
-        <div class="acc-detail-actions">
-          <button class="acc-detail-btn acc-detail-btn-delete" id="detailDeleteBtn">Delete</button>
-          <button class="acc-detail-btn acc-detail-btn-close" id="detailCloseBtn">Close</button>
-        </div>
-      `;
-      document.getElementById('detailCloseBtn').addEventListener('click', closeAllDrawers);
-      document.getElementById('detailDeleteBtn').addEventListener('click', deleteCurrentAcc);
-      openDrawer(accDetailDrawer);
-    };
-
-    const deleteCurrentAcc = async () => {
-      if (!detailEmail) return;
-      const btn = document.getElementById('detailDeleteBtn');
-      if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
-      try {
-        const res = await fetch(API + '/api/accounts/delete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
-          body: JSON.stringify({ name: detailEmail }),
+        WS.addEventListener('message', (e) => {
+          try {
+            const msg = JSON.parse(e.data);
+            if (msg.type === 'state') renderAccounts(msg.accounts);
+          } catch(_) {}
         });
-        const data = await res.json();
-        if (data.ok) {
-          closeAllDrawers();
-        } else {
-          alert(data.error || 'Xato yuz berdi.');
-          if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
-        }
-      } catch {
-        alert('Server bilan aloqa yo\'q.');
-        if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
-      }
-    };
 
-    // ── Add Account Modal ─────────────────────────────────────────────────────
-    addAccountButton.addEventListener('click', () => {
-      accountModal.classList.add('active');
-      newAccEmail.focus({ preventScroll: true });
-      modalMsg.textContent = '';
-    });
-    document.getElementById('cancelAccountAdd').addEventListener('click', () => {
-      accountModal.classList.remove('active');
-    });
-    accountModal.addEventListener('click', e => {
-      if (e.target === accountModal) accountModal.classList.remove('active');
-    });
-
-    document.getElementById('confirmAccountAdd').addEventListener('click', async () => {
-      const email  = newAccEmail.value.trim();
-      const pass   = newAccPassword.value.trim();
-      const apiKey = newAccApiKey.value.trim();
-      if (!email || !pass || !apiKey) {
-        modalMsg.textContent = 'Barcha maydonlarni to\'ldiring.';
-        return;
-      }
-      const btn = document.getElementById('confirmAccountAdd');
-      btn.disabled = true; btn.textContent = 'Adding...';
-      modalMsg.textContent = '';
-      try {
-        const res = await fetch(API + '/api/accounts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
-          body: JSON.stringify({ name: email, password: pass, api_key: apiKey }),
+        WS.addEventListener('close', () => {
+          clearTimeout(wsReconnectTimer);
+          wsReconnectTimer = setTimeout(connectWS, 3000);
         });
-        const data = await res.json();
-        if (data.ok) {
-          newAccEmail.value = '';
-          newAccPassword.value = '';
-          newAccApiKey.value = '';
-          accountModal.classList.remove('active');
-        } else {
-          modalMsg.textContent = data.error || 'Xato yuz berdi.';
-        }
-      } catch {
-        modalMsg.textContent = 'Server bilan aloqa yo\'q.';
-      } finally {
-        btn.disabled = false; btn.textContent = 'Add';
-      }
-    });
 
-    // ── Settings ──────────────────────────────────────────────────────────────
-    settingsLogoutBtn.addEventListener('click', () => {
-      closeAllDrawers();
-      TOKEN = ''; USERNAME = '';
-      localStorage.removeItem('alpha_token');
-      localStorage.removeItem('alpha_user');
-      if (WS) { try { WS.close(); } catch(_) {} WS = null; }
-      clearTimeout(wsReconnectTimer);
-      cardMap.forEach(c => c.remove());
-      cardMap.clear();
-      document.body.classList.remove('authenticated');
-      authModal.hidden = false;
-      authUsername.value = '';
-      authPassword.value = '';
-      setAuthMode('login');
-      authUsername.focus({ preventScroll: true });
-    });
+        WS.addEventListener('error', () => {
+          try { WS.close(); } catch(_) {}
+        });
+      };
 
-    // ── Auto-login if token saved ─────────────────────────────────────────────
-    if (TOKEN && USERNAME) {
-      // Verify token is still valid by fetching accounts
-      fetch(API + '/api/accounts', {
-        headers: { 'Authorization': `Bearer ${TOKEN}` },
-      }).then(r => {
-        if (r.ok) {
-          enterDashboard(TOKEN, USERNAME);
-        } else {
-          localStorage.removeItem('alpha_token');
-          localStorage.removeItem('alpha_user');
-        }
-      }).catch(() => {
-        // Server offline — still enter dashboard, WS will reconnect
-        enterDashboard(TOKEN, USERNAME);
+      // ── Account Cards ─────────────────────────────────────────────────────────
+      // cardMap: email → DOM element. Patch in-place — no flicker at 50+ accounts.
+      const cardMap      = new Map();
+      const cardContainer = document.getElementById('cardContainer');
+      const addAccountButton = document.getElementById('addAccountButton');
+
+      const fmtTimer = (secs) => {
+        const s   = Math.max(0, Math.round(secs));
+        const m   = Math.floor(s / 60);
+        const sec = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+      };
+
+      const renderAccounts = (accounts) => {
+        const seen = new Set();
+        accounts.forEach((acc) => {
+          const email = acc.name;
+          seen.add(email);
+          if (cardMap.has(email)) {
+            const card = cardMap.get(email);
+            card.querySelector('.card-username').textContent = email;
+            card.querySelector('.card-balance').textContent  = parseFloat(acc.balance || 0).toFixed(6);
+            card.querySelector('.card-timer').textContent    = fmtTimer(acc.timeLeft || 0);
+          } else {
+            const card = document.createElement('div');
+            card.className = 'dashboard-card';
+            card.innerHTML =
+              '<span class="card-username"></span>' +
+              '<span class="card-balance"></span>' +
+              '<span class="card-timer"></span>';
+            card.querySelector('.card-username').textContent = email;
+            card.querySelector('.card-balance').textContent  = parseFloat(acc.balance || 0).toFixed(6);
+            card.querySelector('.card-timer').textContent    = fmtTimer(acc.timeLeft || 0);
+            cardContainer.insertBefore(card, addAccountButton);
+            cardMap.set(email, card);
+          }
+        });
+        // Remove deleted accounts
+        cardMap.forEach((card, email) => {
+          if (!seen.has(email)) { card.remove(); cardMap.delete(email); }
+        });
+      };
+
+      // Client-side timer tick — counts down between WS pushes so cards feel live
+      setInterval(() => {
+        cardMap.forEach((card) => {
+          const el  = card.querySelector('.card-timer');
+          if (!el) return;
+          const [mm, ss] = el.textContent.split(':').map(Number);
+          const total    = mm * 60 + ss;
+          if (total > 0) el.textContent = fmtTimer(total - 1);
+        });
+      }, 1000);
+
+      // ── Add Account Modal ─────────────────────────────────────────────────────
+      const accountModal    = document.getElementById('accountModal');
+      const emailInput      = document.getElementById('newAccountEmail');
+      const passwordInput   = document.getElementById('newAccountPassword');
+      const apiKeyAddInput  = document.getElementById('newAccountApiKey');
+      const accountDialogMsg = document.getElementById('accountDialogMsg');
+
+      addAccountButton.addEventListener('click', () => {
+        accountModal.classList.add('active');
+        accountDialogMsg.textContent = '';
+        emailInput.focus({ preventScroll: true });
       });
-    }
 
-  })();
+      document.getElementById('cancelAccountAdd').addEventListener('click', () => {
+        accountModal.classList.remove('active');
+      });
+
+      accountModal.addEventListener('click', (e) => {
+        if (e.target === accountModal) accountModal.classList.remove('active');
+      });
+
+      document.getElementById('confirmAccountAdd').addEventListener('click', async () => {
+        const email  = emailInput.value.trim();
+        const pass   = passwordInput.value.trim();
+        // Use per-account API key field; fall back to default key saved in settings
+        const apiKey = apiKeyAddInput.value.trim() || localStorage.getItem(API_STORAGE_KEY) || '';
+
+        if (!email || !pass) {
+          accountDialogMsg.textContent = 'Email va passwordni kiriting.';
+          (!email ? emailInput : passwordInput).focus();
+          return;
+        }
+        if (!apiKey) {
+          accountDialogMsg.textContent = 'API Key kiriting (yoki Settingsda saqlang).';
+          apiKeyAddInput.focus();
+          return;
+        }
+
+        const btn = document.getElementById('confirmAccountAdd');
+        btn.disabled    = true;
+        btn.textContent = '...';
+        accountDialogMsg.textContent = '';
+
+        try {
+          const res  = await fetch(API + '/api/accounts', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${TOKEN}`,
+            },
+            body: JSON.stringify({ name: email, password: pass, api_key: apiKey }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            emailInput.value     = '';
+            passwordInput.value  = '';
+            apiKeyAddInput.value = '';
+            accountModal.classList.remove('active');
+          } else {
+            accountDialogMsg.textContent = data.error || 'Xato yuz berdi.';
+          }
+        } catch {
+          accountDialogMsg.textContent = 'Server bilan aloqa yo\'q.';
+        } finally {
+          btn.disabled    = false;
+          btn.textContent = 'Add';
+        }
+      });
+
+      // ── Auto-login if token saved ─────────────────────────────────────────────
+      if (TOKEN && USERNAME) {
+        fetch(API + '/api/accounts', {
+          headers: { 'Authorization': `Bearer ${TOKEN}` },
+        }).then((r) => {
+          if (r.ok) {
+            showDashboard(TOKEN, USERNAME);
+          } else {
+            localStorage.removeItem('alpha_token');
+            localStorage.removeItem('alpha_user');
+          }
+        }).catch(() => {
+          // Server offline — show dashboard anyway, WS will reconnect when it's back
+          showDashboard(TOKEN, USERNAME);
+        });
+      }
+
+    })();
   </script>
 </body>
 </html>

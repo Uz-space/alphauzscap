@@ -5,6 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>alphauzs — Faucet</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SESSION FLASH FIX:
+       Bu skript <style> dan OLDIN ishlaydi.
+       Agar localStorage da token bo'lsa, html ga "has-session" qo'shamiz.
+       CSS esa has-session bo'lsa auth modalni butunlay yashiradi.
+       Natija: token bor bo'lsa login oynasi HECH QACHON paint bo'lmaydi.
+       ═══════════════════════════════════════════════════════════════════ -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('alpha_token');
+        var u = localStorage.getItem('alpha_user');
+        if (t && u) {
+          document.documentElement.className += ' has-session';
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <style>
     :root { --bg:#f5f5f7; --white:#fff; --ink:#171719; --muted:#74747b; --line:#e7e7eb; --dark:#171719; }
     * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
@@ -14,6 +34,44 @@
     body { font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; }
     a { color:inherit; text-decoration:none; }
 
+    /* ── AUTH vs DASHBOARD ─────────────────────────────────────────────── */
+    .auth-modal {
+      position: fixed; inset: 0; z-index: 5000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: var(--bg);
+    }
+    .auth-modal[hidden] { display: none; }
+
+    /* Default: dashboard yashirin */
+    #dashboardView { display: none; }
+
+    /* Authenticated bo'lsa: auth yashirin, dashboard ko'rinadi */
+    body.authenticated .auth-modal { display: none !important; }
+    body.authenticated #dashboardView { display: block; }
+
+    /* MUHIM: sessiya bor bo'lsa — auth modal DARHOL yashiriladi (paint dan oldin) */
+    html.has-session .auth-modal { display: none !important; }
+    html.has-session #dashboardView { display: block; }
+
+    /* ── SESSION LOADER ────────────────────────────────────────────────── */
+    .session-loader {
+      position: fixed; inset: 0; z-index: 4999;
+      display: none;
+      align-items: center; justify-content: center;
+      background: var(--bg);
+    }
+    html.has-session:not(.session-ready) .session-loader { display: flex; }
+    html.has-session:not(.session-ready) #dashboardView { display: none !important; }
+    html.has-session:not(.session-ready) .auth-modal { display: none !important; }
+
+    .session-loader .spinner {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid #e2e2e8; border-top-color: #171719;
+      animation: session-spin .8s linear infinite;
+    }
+    @keyframes session-spin { to { transform: rotate(360deg); } }
+
+    /* ── HEADER ─────────────────────────────────────────────────────────── */
     .header { height:50px; width:100%; position:fixed; top:0; left:0; right:0; z-index:1000; display:flex; align-items:center; justify-content:space-between; padding:0 15px; background:rgba(241,241,241,.18); }
     .header-blur { position:absolute; inset:0; z-index:0; background:rgba(241,241,241,.18); backdrop-filter:blur(5px) saturate(150%); -webkit-backdrop-filter:blur(5px) saturate(150%); border-bottom:2px solid #000; pointer-events:none; }
     .logo { position:absolute; left:50%; transform:translateX(-50%); z-index:1; color:#222; font-size:20px; font-weight:800; letter-spacing:-.7px; white-space:nowrap; user-select:none; }
@@ -21,6 +79,7 @@
     .header-icon.left { left:10px; } .header-icon.right { right:10px; }
     .header-icon svg { width:25px; height:25px; display:block; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
+    /* ── DASHBOARD / CARDS ──────────────────────────────────────────────── */
     .dashboard { display:block; width:100%; min-height:100vh; background:var(--bg); color:var(--ink); }
     .dash-main { width:100%; min-height:calc(100vh - 50px); padding:55px 5px 5px; }
     .dashboard-cards { display:flex; flex-direction:column; align-items:stretch; gap:5px; width:100%; }
@@ -31,6 +90,7 @@
     @media (max-width:380px) { .dashboard-card { padding:0 12px; font-size:12px; } }
     .add-account-card { order:999999; display:flex; align-items:center; justify-content:center; gap:8px; color:#fff; font:600 14px Inter,sans-serif; cursor:pointer; user-select:none; }
 
+    /* ── ADD ACCOUNT MODAL ──────────────────────────────────────────────── */
     .account-modal { display:none; position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.48); align-items:center; justify-content:center; padding:15px; }
     .account-modal.active { display:flex; }
     .account-dialog { width:min(460px,100%); background:#fff; border-radius:50px; padding:25px; box-shadow:0 20px 70px rgba(0,0,0,.25); }
@@ -43,6 +103,7 @@
     .account-dialog button.cancel { background:#eee; color:#222; }
     .account-dialog-msg { min-height:16px; margin-top:10px; text-align:center; color:#d93025; font-size:12px; }
 
+    /* ── DRAWERS ────────────────────────────────────────────────────────── */
     .drawer-trigger { border:0; background:transparent; padding:0; cursor:pointer; font:inherit; }
     .drawer-overlay { position:fixed; inset:0; z-index:3000; background:rgba(0,0,0,.38); opacity:0; visibility:hidden; transition:opacity .28s ease,visibility .28s ease; }
     .drawer-overlay.active { opacity:1; visibility:visible; }
@@ -80,10 +141,7 @@
 
     @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .drawer-overlay,.bottom-drawer { transition:none; } }
 
-    .auth-modal { position:fixed; inset:0; z-index:5000; display:flex; align-items:center; justify-content:center; padding:16px; background:var(--bg); }
-    body:not(.authenticated) #dashboardView { display:none; }
-    body.authenticated .auth-modal { display:none; }
-    .auth-modal[hidden] { display:none; }
+    /* ── AUTH DIALOG ────────────────────────────────────────────────────── */
     .auth-dialog { width:min(400px,100%); background:#fff; border-radius:28px; padding:26px; box-shadow:0 20px 70px rgba(0,0,0,.25); }
     .auth-dialog h2 { text-align:center; font-size:22px; margin-bottom:7px; }
     .auth-subtitle { text-align:center; color:#74747b; font-size:13px; margin-bottom:20px; }
@@ -98,6 +156,11 @@
   </style>
 </head>
 <body>
+
+  <!-- Session loader — token bor bo'lsa, auth o'rniga shu ko'rinadi -->
+  <div class="session-loader" id="sessionLoader">
+    <div class="spinner"></div>
+  </div>
 
   <div class="auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-dialog">
@@ -201,7 +264,7 @@
       'use strict';
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 1) BARCHA DOM ELEMENTLAR (birinchi navbatda)
+      // 1) DOM
       // ═══════════════════════════════════════════════════════════════════════
       var authModal     = document.getElementById('authModal');
       var authForm      = document.getElementById('authForm');
@@ -248,10 +311,7 @@
       var API = window.location.origin;
       var API_STORAGE_KEY = 'alphauzs_api_key';
 
-      // cardMap: email -> { el, targetTs }
       var cardMap = new Map();
-
-      // Timer FAQAT shu statuslarda ko'rsatiladi
       var TIMER_STATUSES = { 'LOGGED IN':1, 'SUCCESS':1 };
 
       var STATUS_LABELS = {
@@ -267,7 +327,7 @@
       };
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 3) YORDAMCHI FUNKSIYALAR
+      // 3) HELPERS
       // ═══════════════════════════════════════════════════════════════════════
       function fmtTimer(secs) {
         var s = Math.max(0, Math.round(secs));
@@ -291,7 +351,7 @@
       }
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 4) DRAWERS (settings + notification)
+      // 4) DRAWERS
       // ═══════════════════════════════════════════════════════════════════════
       function closeAllDrawers() {
         [settingsDrawer, notificationDrawer].forEach(function (d) {
@@ -317,7 +377,7 @@
       }
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 5) RENDER ACCOUNTS
+      // 5) RENDER
       // ═══════════════════════════════════════════════════════════════════════
       function renderAccounts(accounts) {
         var seen = {};
@@ -399,13 +459,14 @@
       }
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 7) DASHBOARD KO'RSATISH
+      // 7) SHOW DASHBOARD
       // ═══════════════════════════════════════════════════════════════════════
       function showDashboard(token, username) {
         TOKEN    = token;
         USERNAME = username;
         localStorage.setItem('alpha_token', token);
         localStorage.setItem('alpha_user',  username);
+        document.documentElement.classList.add('has-session', 'session-ready');
         document.body.classList.add('authenticated');
         authModal.hidden = true;
         settingsUsername.textContent = username;
@@ -414,7 +475,7 @@
       }
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 8) AUTH FORM (LOGIN / SIGNUP)
+      // 8) AUTH FORM
       // ═══════════════════════════════════════════════════════════════════════
       authForm.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -464,7 +525,6 @@
       overlay.addEventListener('click', closeAllDrawers);
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAllDrawers(); });
 
-      // Swipe/drag yopish
       [settingsDrawer, notificationDrawer].forEach(function (drawer) {
         var startY = 0, currentY = 0, dragging = false;
 
@@ -512,7 +572,7 @@
       });
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 10) API KEY SOZLAMALARI
+      // 10) API KEY
       // ═══════════════════════════════════════════════════════════════════════
       function syncApiState() {
         var savedKey = localStorage.getItem(API_STORAGE_KEY) || '';
@@ -550,13 +610,12 @@
         TOKEN = ''; USERNAME = '';
         localStorage.removeItem('alpha_token');
         localStorage.removeItem('alpha_user');
+        document.documentElement.classList.remove('has-session', 'session-ready');
+        document.body.classList.remove('authenticated');
         if (WS) { try { WS.close(); } catch (_) {} WS = null; }
         clearTimeout(wsReconnectTimer);
-
         cardMap.forEach(function (entry) { entry.el.remove(); });
         cardMap.clear();
-
-        document.body.classList.remove('authenticated');
         authModal.hidden = false;
         authUsername.value = '';
         authPassword.value = '';
@@ -565,7 +624,7 @@
       });
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 12) ADD ACCOUNT MODAL
+      // 12) ADD ACCOUNT
       // ═══════════════════════════════════════════════════════════════════════
       addAccountButton.addEventListener('click', function () {
         accountModal.classList.add('active');
@@ -628,7 +687,7 @@
       });
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 13) TIMER TICK (har soniyada)
+      // 13) TIMER TICK
       // ═══════════════════════════════════════════════════════════════════════
       setInterval(function () {
         var now = Date.now();
@@ -641,8 +700,13 @@
       }, 1000);
 
       // ═══════════════════════════════════════════════════════════════════════
-      // 14) AUTO-LOGIN
+      // 14) AUTO-LOGIN — sof holat, flash yo'q
       // ═══════════════════════════════════════════════════════════════════════
+      // <head> dagi inline skript allaqachon html.has-session qo'shgan (agar token bo'lsa).
+      // Endi faqat serverda sessiyani tekshiramiz.
+      // - OK     → session-ready → dashboard
+      // - 401    → has-session olib tashlanadi → login oynasi ko'rinadi
+      // - offline→ session-ready → dashboard (WS qayta ulanadi)
       if (TOKEN && USERNAME) {
         fetch(API + '/api/accounts', {
           headers: { 'Authorization': 'Bearer ' + TOKEN }
@@ -651,18 +715,20 @@
           if (r.ok) {
             showDashboard(TOKEN, USERNAME);
           } else {
+            document.documentElement.classList.remove('has-session');
             localStorage.removeItem('alpha_token');
             localStorage.removeItem('alpha_user');
+            TOKEN = ''; USERNAME = '';
+            setAuthMode('login');
           }
         })
         .catch(function () {
-          // Server offline — baribir dashboardni ko'rsatamiz, WS qayta ulanadi
+          // Server offline — sessiyani saqlaymiz, dashboardni ko'rsatamiz
           showDashboard(TOKEN, USERNAME);
         });
+      } else {
+        setAuthMode('login');
       }
-
-      // Boshlang'ich rejim
-      setAuthMode('login');
 
     })();
   </script>

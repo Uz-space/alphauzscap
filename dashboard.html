@@ -922,31 +922,39 @@
         return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
       };
 
+      const ACTIVE_STATUSES = new Set(['LOGGED IN', 'SUCCESS', 'PROCESSING', 'CLAIMING']);
+
       const renderAccounts = (accounts) => {
         const seen = new Set();
         accounts.forEach((acc) => {
-          const email = acc.name;
+          const email   = acc.name;
+          const label   = acc.displayName || email;
+          const active  = ACTIVE_STATUSES.has((acc.status || '').toUpperCase());
+          const timerTxt = active ? fmtTimer(acc.timeLeft || 0) : (acc.status || 'PENDING');
+          const balTxt   = active ? parseFloat(acc.balance || 0).toFixed(6) : '—';
+
           seen.add(email);
           if (cardMap.has(email)) {
             const card = cardMap.get(email);
-            card.querySelector('.card-username').textContent = email;
-            card.querySelector('.card-balance').textContent  = parseFloat(acc.balance || 0).toFixed(6);
-            card.querySelector('.card-timer').textContent    = fmtTimer(acc.timeLeft || 0);
+            card.querySelector('.card-username').textContent = label;
+            card.querySelector('.card-balance').textContent  = balTxt;
+            card.querySelector('.card-timer').textContent    = timerTxt;
+            card.dataset.active = active ? '1' : '0';
           } else {
             const card = document.createElement('div');
             card.className = 'dashboard-card';
+            card.dataset.active = active ? '1' : '0';
             card.innerHTML =
               '<span class="card-username"></span>' +
               '<span class="card-balance"></span>' +
               '<span class="card-timer"></span>';
-            card.querySelector('.card-username').textContent = email;
-            card.querySelector('.card-balance').textContent  = parseFloat(acc.balance || 0).toFixed(6);
-            card.querySelector('.card-timer').textContent    = fmtTimer(acc.timeLeft || 0);
+            card.querySelector('.card-username').textContent = label;
+            card.querySelector('.card-balance').textContent  = balTxt;
+            card.querySelector('.card-timer').textContent    = timerTxt;
             cardContainer.insertBefore(card, addAccountButton);
             cardMap.set(email, card);
           }
         });
-        // Remove deleted accounts
         cardMap.forEach((card, email) => {
           if (!seen.has(email)) { card.remove(); cardMap.delete(email); }
         });

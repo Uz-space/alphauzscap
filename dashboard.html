@@ -343,7 +343,6 @@
 
     body.drawer-open { overflow: hidden; }
 
-    /* Notification Drawer Empty State */
     .notification-empty {
       min-height: 180px;
       display: flex;
@@ -378,7 +377,6 @@
       max-width: 300px;
     }
 
-    /* Settings Drawer Content */
     .settings-content {
       display: flex;
       flex-direction: column;
@@ -872,8 +870,8 @@
         localStorage.removeItem('alpha_user');
         if (WS) { try { WS.close(); } catch(_) {} WS = null; }
         clearTimeout(wsReconnectTimer);
-        // Clear all account cards
-        cardMap.forEach(c => c.remove());
+        // Clear all account cards and per-card timers
+        cardMap.forEach((entry) => entry.el.remove());
         cardMap.clear();
         document.body.classList.remove('authenticated');
         authModal.hidden = false;
@@ -910,8 +908,8 @@
       };
 
       // ── Account Cards ─────────────────────────────────────────────────────────
-      // cardMap: email → DOM element. Patch in-place — no flicker at 50+ accounts.
-      const cardMap      = new Map();
+      // cardMap: email → { el, targetTs }. Patch in-place — no flicker.
+      const cardMap       = new Map();
       const cardContainer = document.getElementById('cardContainer');
       const addAccountButton = document.getElementById('addAccountButton');
 
@@ -926,20 +924,30 @@
 
       const renderAccounts = (accounts) => {
         const seen = new Set();
+        const now  = Date.now();
+
         accounts.forEach((acc) => {
-          const email   = acc.name;
-          const label   = acc.displayName || email;
-          const active  = ACTIVE_STATUSES.has((acc.status || '').toUpperCase());
-          const timerTxt = active ? fmtTimer(acc.timeLeft || 0) : (acc.status || 'PENDING');
+          const email    = acc.name;
+          const label    = acc.displayName || email;
+          const active   = ACTIVE_STATUSES.has((acc.status || '').toUpperCase());
           const balTxt   = active ? parseFloat(acc.balance || 0).toFixed(6) : '—';
+          const timerTxt = active
+            ? fmtTimer(acc.timeLeft || 0)
+            : (acc.status || 'PENDING');
 
           seen.add(email);
           if (cardMap.has(email)) {
-            const card = cardMap.get(email);
-            card.querySelector('.card-username').textContent = label;
-            card.querySelector('.card-balance').textContent  = balTxt;
-            card.querySelector('.card-timer').textContent    = timerTxt;
-            card.dataset.active = active ? '1' : '0';
+            const entry = cardMap.get(email);
+            entry.el.querySelector('.card-username').textContent = label;
+            entry.el.querySelector('.card-balance').textContent  = balTxt;
+            entry.el.querySelector('.card-timer').textContent    = timerTxt;
+            entry.el.dataset.active = active ? '1' : '0';
+            // Serverdan kelgan vaqtni saqlab qo'yamiz — keyingi tick shundan hisoblaydi
+            if (active) {
+              entry.targetTs = now + Math.max(0, Math.round(acc.timeLeft || 0)) * 1000;
+            } else {
+              entry.targetTs = 0;
+            }
           } else {
             const card = document.createElement('div');
             card.className = 'dashboard-card';
@@ -952,22 +960,26 @@
             card.querySelector('.card-balance').textContent  = balTxt;
             card.querySelector('.card-timer').textContent    = timerTxt;
             cardContainer.insertBefore(card, addAccountButton);
-            cardMap.set(email, card);
+            cardMap.set(email, {
+              el: card,
+              targetTs: active ? now + Math.max(0, Math.round(acc.timeLeft || 0)) * 1000 : 0,
+            });
           }
         });
-        cardMap.forEach((card, email) => {
-          if (!seen.has(email)) { card.remove(); cardMap.delete(email); }
+        cardMap.forEach((entry, email) => {
+          if (!seen.has(email)) { entry.el.remove(); cardMap.delete(email); }
         });
       };
 
-      // Client-side timer tick — counts down between WS pushes so cards feel live
+      // Client-side tick — faqat target timestamp bo'lsa kamaytiradi.
+      // Serverdan yangi state kelganda targetTs qayta yoziladi, shuning uchun drift bo'lmaydi.
       setInterval(() => {
-        cardMap.forEach((card) => {
-          const el  = card.querySelector('.card-timer');
-          if (!el) return;
-          const [mm, ss] = el.textContent.split(':').map(Number);
-          const total    = mm * 60 + ss;
-          if (total > 0) el.textContent = fmtTimer(total - 1);
+        const now = Date.now();
+        cardMap.forEach((entry) => {
+          if (!entry.targetTs) return;
+          const remaining = Math.max(0, Math.round((entry.targetTs - now) / 1000));
+          const el = entry.el.querySelector('.card-timer');
+          if (el) el.textContent = fmtTimer(remaining);
         });
       }, 1000);
 
@@ -1048,7 +1060,6 @@
             localStorage.removeItem('alpha_user');
           }
         }).catch(() => {
-          // Server offline — show dashboard anyway, WS will reconnect when it's back
           showDashboard(TOKEN, USERNAME);
         });
       }

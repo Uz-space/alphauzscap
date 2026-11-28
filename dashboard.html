@@ -1,1261 +1,746 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uz">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Claimer Pro Dashboard</title>
-    <style>
-        :root {
-            --accent-hue: 0;
-            --accent-sat: 0%;
-            --accent-light: 13%;
-            --accent-color: hsl(var(--accent-hue), var(--accent-sat), var(--accent-light));
-            
-            --nav-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Inter, Roboto, sans-serif;
-            --nav-ease: cubic-bezier(0.32, 0.72, 0, 1);
-            --nav-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.08);
-            
-            --custom-blur: 10px;
-            --custom-saturate: 200%;
-            --surface-alpha: 0.50;
-            --border-alpha: 0.2;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: var(--nav-font);
-            -webkit-tap-highlight-color: transparent;
-            outline: none;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        html, body {
-            width: 100%;
-            height: 100%;
-            background-color: #000;
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-attachment: fixed;
-            color: #ffffff;
-            overflow: hidden;
-            transition: background-color 0.3s ease;
-        }
-
-        body {
-            display: flex;
-            flex-direction: column;
-            padding: 12px;
-            position: relative;
-        }
-
-        .bg-solid {
-            position: fixed;
-            width: 100%;
-            height: 100%;
-            top: 0;
-            left: 0;
-            z-index: 1;
-            background-color: var(--accent-color);
-            pointer-events: none;
-            transition: background-color 0.3s ease;
-        }
-
-        /* NAVIGATION STYLES */
-        .nav-dark {
-            --stage-bg: transparent;
-            --nav-surface: rgba(30, 30, 30, var(--surface-alpha));
-            --nav-border: rgba(255, 255, 255, var(--border-alpha));
-            --nav-text: rgba(238, 238, 238, 0.933);
-            --nav-text-dim: rgba(238, 238, 238, 0.72);
-        }
-
-        .nav-container { 
-            position: relative; 
-            z-index: 10; 
-            width: 100%;
-            margin-bottom: 5px;
-        }
-
-        .nav-inner { 
-            border: 1px solid var(--nav-border); 
-            border-radius: 28px; 
-            background: var(--nav-surface); 
-            backdrop-filter: saturate(var(--custom-saturate)) blur(var(--custom-blur)); 
-            -webkit-backdrop-filter: saturate(var(--custom-saturate)) blur(var(--custom-blur));
-            box-shadow: var(--nav-shadow); 
-            position: relative; 
-            isolation: isolate; 
-        }
-
-        .nav-row { 
-            height: 56px; 
-            padding: 0 6px; 
-            display: flex; 
-            align-items: center; 
-            justify-content: space-between; 
-            gap: 6px;
-            position: relative; 
-        }
-
-        .nav-left, .nav-right { display: flex; align-items: center; flex-shrink: 0; }
-
-        .nav-center-search {
-            flex: 1;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--nav-border);
-            border-radius: 20px;
-            padding: 0 12px;
-            backdrop-filter: saturate(var(--custom-saturate)) blur(var(--custom-blur));
-            -webkit-backdrop-filter: saturate(var(--custom-saturate)) blur(var(--custom-blur));
-            box-shadow: var(--nav-shadow);
-            transition: all 0.2s ease;
-        }
-
-        .nav-center-search:focus-within {
-            background: var(--nav-surface);
-            border-color: rgba(255, 255, 255, 0.4);
-        }
-
-        .nav-center-search svg {
-            width: 18px;
-            height: 18px;
-            fill: var(--nav-text-dim);
-            margin-right: 8px;
-            flex-shrink: 0;
-        }
-
-        .nav-center-search input {
-            width: 100%;
-            height: 100%;
-            background: transparent;
-            border: none;
-            outline: none;
-            color: var(--nav-text);
-            font-size: 15px;
-            font-family: inherit;
-        }
-
-        .nav-center-search input::placeholder {
-            color: var(--nav-text-dim);
-        }
-
-        .control { 
-            width: 40px; 
-            height: 40px; 
-            border-radius: 50%; 
-            border: 1px solid var(--nav-border); 
-            background: rgba(255, 255, 255, 0.05); 
-            backdrop-filter: saturate(var(--custom-saturate)) blur(var(--custom-blur)); 
-            -webkit-backdrop-filter: saturate(var(--custom-saturate)) blur(var(--custom-blur));
-            box-shadow: var(--nav-shadow); 
-            color: var(--nav-text); 
-            flex-shrink: 0; 
-            padding: 0; 
-            cursor: pointer; 
-            display: grid; 
-            place-items: center; 
-            -webkit-tap-highlight-color: transparent; 
-        }
-
-        .control:hover, .control:active { 
-            background: var(--nav-surface) !important; 
-            color: var(--nav-text) !important; 
-        }
-
-        .upload-btn svg { width: 22px; height: 22px; fill: currentColor; }
-
-        .toggle-btn { display: grid; place-items: center; }
-        .toggle-bar { display: block; width: 20px; height: 2px; background: currentColor; position: relative; border-radius: 2px; }
-        .toggle-bar::before, .toggle-bar::after { content: ""; position: absolute; left: 0; width: 20px; height: 2px; background: currentColor; border-radius: 2px; transition: transform .35s var(--nav-ease), opacity .2s linear; }
-        .toggle-bar::before { top: -6px; }
-        .toggle-bar::after { top: 6px; }
-
-        .sheet { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .6s var(--nav-ease); overflow: hidden; padding: 0 12px; }
-        .sheet-content { overflow: hidden; }
-
-        .mobile-menu { 
-            list-style: none; 
-            margin: 0; 
-            padding: 16px 4px 18px; 
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-        .mobile-menu li { 
-            opacity: 0; 
-            transform: translateY(-6px); 
-            transition: opacity .55s var(--nav-ease), transform .55s var(--nav-ease); 
-        }
-        .mobile-menu a { 
-            display: block; 
-            padding: 10px 14px; 
-            font-size: 20px; 
-            font-weight: 600; 
-            color: var(--nav-text-dim); 
-            text-decoration: none; 
-            border-radius: 25px; 
-            cursor: pointer; 
-            transition: background 0.2s ease, color 0.2s ease; 
-        }
-        .mobile-menu a:hover, .mobile-menu a:active, .mobile-menu a.active { 
-            background: rgba(255, 255, 255, 0.16); 
-            color: var(--nav-text); 
-        }
-
-        .nav--open .sheet { grid-template-rows: 1fr; }
-        .nav--open .mobile-menu li { opacity: 1; transform: translateY(0); }
-        .nav--open .mobile-menu li:nth-child(1) { transition-delay: .02s; }
-        .nav--open .mobile-menu li:nth-child(2) { transition-delay: .06s; }
-        .nav--open .mobile-menu li:nth-child(3) { transition-delay: .10s; }
-        .nav--open .toggle-bar { background: transparent; }
-        .nav--open .toggle-bar::before { transform: translateY(6px) rotate(45deg); }
-        .nav--open .toggle-bar::after { transform: translateY(-6px) rotate(-45deg); }
-
-        /* MAIN APP STYLES */
-        .app-root {
-            position: relative;
-            z-index: 2;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 0;
-            overflow: hidden;
-        }
-
-        .view-section {
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            height: 100%;
-            flex-grow: 1;
-            overflow-y: auto;
-            padding-bottom: 80px;
-        }
-
-        .view-section::-webkit-scrollbar {
-            width: 0px;
-        }
-
-        .view-section.hidden {
-            display: none !important;
-        }
-
-        .table-wrapper {
-            background: transparent;
-            border: none;
-            padding: 0;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            gap: 0;
-        }
-
-        .item-list {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-            width: 100%;
-            margin-top: 0;
-        }
-
-        .interactive-card {
-            width: 100%;
-            height: 50px;
-            min-height: 50px;
-            background: rgba(255, 255, 255, 0.04);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 25px;
-            padding: 0 18px;
-            align-items: center;
-            box-sizing: border-box;
-            cursor: pointer;
-            transition: background 0.2s ease;
-        }
-
-        .interactive-card:hover {
-            background: rgba(255, 255, 255, 0.08);
-        }
-
-        .grid-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-        }
-
-        .col-1, .col-2, .col-3 {
-            text-align: center;
-            justify-self: center;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-        }
-
-        .account-name {
-            font-weight: 500;
-            color: #ffffff;
-            font-size: 14px;
-            letter-spacing: -0.2px;
-        }
-
-        .balance-text {
-            font-weight: 600;
-            color: #ffffff;
-            font-size: 14px;
-        }
-
-        .timer-text {
-            color: rgba(255, 255, 255, 0.85);
-            font-variant-numeric: tabular-nums;
-            font-size: 13px;
-        }
-
-        /* PROFILE SECTION CARDS STYLES */
-        .profile-container {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-            width: 100%;
-        }
-
-        .profile-card {
-            width: 100%;
-            min-height: 50px;
-            background: rgba(255, 255, 255, 0.04);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 25px;
-            padding: 0 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            box-sizing: border-box;
-            transition: background 0.2s ease;
-            cursor: pointer;
-        }
-
-        .profile-card:hover {
-            background: rgba(255, 255, 255, 0.08);
-        }
-
-        .profile-card-title {
-            font-size: 13px;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.6);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .profile-card-value {
-            font-size: 14px;
-            font-weight: 500;
-            color: #ffffff;
-        }
-
-        /* SUPPORT SECTION CARDS & ACCORDION (Strelkali uslub) */
-        .support-card-accordion {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.04);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 25px;
-            box-sizing: border-box;
-            overflow: hidden;
-            transition: background 0.2s ease;
-        }
-
-        .support-card-accordion:hover {
-            background: rgba(255, 255, 255, 0.08);
-        }
-
-        .support-card-header {
-            width: 100%;
-            height: 50px;
-            padding: 0 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            cursor: pointer;
-        }
-
-        .support-card-arrow {
-            display: inline-block;
-            width: 7px;
-            height: 7px;
-            border-right: 2px solid #a0a0a0;
-            border-bottom: 2px solid #a0a0a0;
-            transform: rotate(-45deg);
-            transition: transform 0.2s ease;
-        }
-
-        .support-card-accordion.open .support-card-arrow {
-            transform: rotate(45deg);
-            border-color: #ffffff;
-        }
-
-        .support-card-body {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.35s ease, padding 0.35s ease;
-            padding: 0 18px;
-            font-size: 13px;
-            color: rgba(255, 255, 255, 0.8);
-            line-height: 1.5;
-        }
-
-        .support-card-accordion.open .support-card-body {
-            max-height: 200px;
-            padding: 0 18px 16px 18px;
-        }
-
-        .telegram-card {
-            width: 100%;
-            min-height: 50px;
-            background: rgba(255, 255, 255, 0.04);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 25px;
-            padding: 0 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            box-sizing: border-box;
-            text-decoration: none;
-            transition: background 0.2s ease;
-        }
-
-        .telegram-card:hover {
-            background: rgba(255, 255, 255, 0.08);
-        }
-
-        /* Auth Screen */
-        .auth-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background-color: var(--accent-color);
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            z-index: 200;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-            transition: opacity 0.3s ease;
-        }
-
-        .auth-overlay.hidden {
-            display: none;
-        }
-
-        .auth-card {
-            background: rgba(255, 255, 255, 0.06);
-            backdrop-filter: blur(30px);
-            -webkit-backdrop-filter: blur(30px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 25px;
-            padding: 28px;
-            width: 100%;
-            max-width: 360px;
-            display: flex;
-            flex-direction: column;
-            gap: 18px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
-        }
-
-        .auth-tabs {
-            display: flex;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 14px;
-            padding: 4px;
-            margin-bottom: 4px;
-        }
-
-        .auth-tab {
-            flex: 1;
-            text-align: center;
-            padding: 8px;
-            font-size: 13px;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.6);
-            cursor: pointer;
-            border-radius: 10px;
-            transition: all 0.2s ease;
-        }
-
-        .auth-tab.active {
-            background: #ffffff;
-            color: #000000;
-        }
-
-        .auth-title {
-            font-size: 15px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #ffffff;
-            text-align: center;
-            margin-bottom: 4px;
-        }
-
-        .auth-input {
-            width: 100%;
-            height: 46px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 16px;
-            padding: 0 16px;
-            color: #ffffff;
-            font-size: 14px;
-        }
-
-        .auth-btn {
-            width: 100%;
-            height: 44px;
-            background: #ffffff;
-            color: #000000;
-            border: none;
-            border-radius: 16px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: opacity 0.2s ease;
-            margin-top: 6px;
-        }
-
-        /* Modals */
-        .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.8);
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.25s ease;
-        }
-
-        .modal-overlay.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .modal-card {
-            background: rgba(255, 255, 255, 0.06);
-            backdrop-filter: blur(30px);
-            -webkit-backdrop-filter: blur(30px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 25px;
-            padding: 24px;
-            width: 100%;
-            max-width: 350px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
-        }
-
-        .modal-title {
-            font-size: 13px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #ffffff;
-            text-align: center;
-        }
-
-        .modal-input {
-            width: 100%;
-            height: 46px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 16px;
-            padding: 0 16px;
-            color: #ffffff;
-            font-size: 14px;
-        }
-
-        .modal-actions {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-            margin-top: 8px;
-        }
-
-        .btn {
-            height: 38px;
-            padding: 0 18px;
-            border-radius: 19px;
-            font-size: 13px;
-            font-weight: 600;
-            border: none;
-            cursor: pointer;
-            transition: opacity 0.2s ease;
-        }
-
-        .btn-cancel {
-            background: rgba(255, 255, 255, 0.15);
-            color: #cccccc;
-        }
-
-        .btn-save {
-            background: #ffffff;
-            color: #000000;
-        }
-
-        .btn-danger {
-            background: rgba(255, 50, 50, 0.8);
-            color: #ffffff;
-        }
-
-        .glass-tab-bar {
-            position: absolute;
-            bottom: 16px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: inline-flex;
-            justify-content: center;
-            align-items: center;
-            padding: 4px;
-            background: rgba(255, 255, 255, 0.06);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 36px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            z-index: 10;
-            flex-shrink: 0;
-        }
-
-        .tab-item {
-            position: relative;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 56px;
-            height: 56px;
-            color: #ffffff;
-            text-decoration: none;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.2);
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            cursor: pointer;
-            transition: transform 0.2s ease, background 0.2s ease;
-        }
-
-        .tab-item svg {
-            width: 22px;
-            height: 22px;
-            fill: currentColor;
-        }
-
-        .empty-msg {
-            text-align: center;
-            color: rgba(255, 255, 255, 0.4);
-            margin-top: 15px;
-            font-size: 13px;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>alphauzs — Faucet</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --white: #fff;
+      --ink: #171719;
+      --muted: #74747b;
+      --line: #e7e7eb;
+      --green: #159b79;
+      --red: #d93025;
+      --orange: #e07c24;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    button, a, input, [role="button"] { outline: none; -webkit-tap-highlight-color: transparent; }
+    button:focus, button:focus-visible, a:focus, a:focus-visible, input:focus, input:focus-visible { outline: none; }
+
+    html, body {
+      height: auto; min-height: 100%; max-width: 100%;
+      overflow-x: hidden; overflow-y: auto; overflow-anchor: none;
+      scroll-behavior: smooth; scroll-padding-top: 55px;
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Header ── */
+    .header {
+      height: 50px; width: 100%; position: fixed; top: 0; left: 0; right: 0;
+      z-index: 1000; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 15px; background: rgba(241,241,241,.18);
+    }
+    .header-blur {
+      position: absolute; inset: 0; z-index: 0;
+      background: rgba(241,241,241,.18);
+      backdrop-filter: blur(5px) saturate(150%);
+      -webkit-backdrop-filter: blur(5px) saturate(150%);
+      border-bottom: 2px solid #000; pointer-events: none;
+    }
+    .logo {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      z-index: 1; color: #222; font-size: 20px; font-weight: 800;
+      letter-spacing: -.7px; white-space: nowrap; user-select: none;
+    }
+    .header-icon {
+      position: absolute; top: 5px; z-index: 2;
+      width: 40px; height: 40px; display: grid; place-items: center;
+      color: #222; user-select: none; cursor: pointer; border: 0;
+      background: transparent; padding: 0;
+    }
+    .header-icon.left { left: 10px; }
+    .header-icon.right { right: 10px; }
+    .header-icon svg {
+      width: 25px; height: 25px; display: block;
+      stroke: currentColor; fill: none; stroke-width: 2;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    /* ── Dashboard ── */
+    .dashboard { display: block; width: 100%; min-height: 100vh; background: var(--bg); color: var(--ink); }
+    .dash-main { width: 100%; min-height: calc(100vh - 50px); padding: 55px 5px 5px; }
+    .dashboard-cards { display: flex; flex-direction: column; align-items: stretch; gap: 5px; width: 100%; }
+
+    /* ── Account Card ── */
+    .dashboard-card {
+      position: relative; flex: 0 0 50px; height: 50px; min-height: 50px; width: 100%;
+      background: #171719; border: 1px solid #171719; border-radius: 50px;
+      box-shadow: 0 8px 28px rgba(20,20,35,.05);
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      align-items: center; padding: 0 20px;
+      color: #fff; font-size: 13px; font-weight: 600; letter-spacing: .1px;
+      cursor: pointer; user-select: none;
+      transition: background .15s;
+    }
+    .dashboard-card:active { background: #2d2d31; }
+    .card-username { justify-self: start; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-balance  { justify-self: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .card-timer    { justify-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    /* Status dot on card */
+    .card-username::before {
+      content: ''; display: inline-block;
+      width: 7px; height: 7px; border-radius: 50%;
+      margin-right: 7px; vertical-align: middle;
+      background: #555;
+    }
+    .dashboard-card[data-status="LOGGED IN"] .card-username::before,
+    .dashboard-card[data-status="SUCCESS"]   .card-username::before { background: var(--green); }
+    .dashboard-card[data-status="ERROR"]     .card-username::before { background: var(--red); }
+    .dashboard-card[data-status="PROCESSING"].card-username::before,
+    .dashboard-card[data-status="CONNECTING"].card-username::before,
+    .dashboard-card[data-status="RECONNECTING"].card-username::before { background: var(--orange); animation: pulse .9s infinite; }
+
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+    @media (max-width: 380px) {
+      .dashboard-card { padding: 0 12px; font-size: 12px; }
+    }
+
+    /* Add button */
+    .add-account-card {
+      order: 999999; display: flex; align-items: center;
+      justify-content: center; gap: 8px;
+      color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer;
+    }
+
+    /* ── Add Account Modal ── */
+    .account-modal {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      background: rgba(0,0,0,.48); align-items: center; justify-content: center; padding: 15px;
+    }
+    .account-modal.active { display: flex; }
+    .account-dialog {
+      width: min(460px,100%); background: #fff; border-radius: 28px;
+      padding: 25px; box-shadow: 0 20px 70px rgba(0,0,0,.25);
+    }
+    .account-dialog h2 { font-size: 20px; margin: 0 0 16px; text-align: center; }
+    .account-dialog label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    .account-dialog input {
+      display: block; width: 100%; height: 46px; margin-top: 7px;
+      border: 1px solid #dedee5; border-radius: 12.5px;
+      padding: 0 13px; font: 14px Inter, sans-serif;
+    }
+    .account-dialog input:focus { border-color: #171719; }
+    .account-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .account-dialog button {
+      width: 100%; height: 44px; padding: 0 20px; border: 0;
+      border-radius: 50px; background: #171719; color: #fff;
+      font-weight: 700; cursor: pointer;
+    }
+    .account-dialog button.cancel { background: #eee; color: #222; }
+    .modal-msg { min-height: 18px; margin-top: 10px; text-align: center; color: var(--red); font-size: 12px; }
+
+    /* ── Account Detail Drawer ── */
+    .drawer-trigger { border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; }
+    .drawer-overlay {
+      position: fixed; inset: 0; z-index: 3000;
+      background: rgba(0,0,0,.38); opacity: 0; visibility: hidden;
+      transition: opacity .28s ease, visibility .28s ease;
+    }
+    .drawer-overlay.active { opacity: 1; visibility: visible; }
+    .bottom-drawer {
+      position: fixed; left: 5px; right: 5px; bottom: 5px; z-index: 3001;
+      max-height: min(82dvh,680px); min-height: 260px;
+      background: #fff; border-radius: 28px;
+      padding: 12px 24px calc(26px + env(safe-area-inset-bottom));
+      box-shadow: 0 -18px 55px rgba(0,0,0,.16);
+      transform: translateY(105%); visibility: hidden;
+      transition: transform .34s cubic-bezier(.2,.8,.2,1), visibility .34s;
+      overflow: auto; overscroll-behavior: contain;
+    }
+    .bottom-drawer.active { transform: translateY(0); visibility: visible; }
+    .drawer-handle { width: 42px; height: 5px; border-radius: 99px; background: #d8d8de; margin: 0 auto 20px; }
+    body.drawer-open { overflow: hidden; }
+
+    /* ── Settings Drawer ── */
+    .settings-content { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
+    .settings-user-card { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: #f5f5f7; border-radius: 25px; }
+    .settings-avatar { width: 46px; height: 46px; border-radius: 50%; background: #171719; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; flex-shrink: 0; }
+    .settings-user-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .settings-user-label { font-size: 11px; font-weight: 600; color: #85858c; text-transform: uppercase; letter-spacing: .04em; }
+    .settings-username { font-size: 17px; font-weight: 800; color: #171719; letter-spacing: -.3px; }
+    .settings-btn {
+      height: 48px; border: 0; border-radius: 50px;
+      font: 700 13px Inter, sans-serif; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 7px; user-select: none; transition: transform .18s ease, background .18s ease;
+      width: 100%;
+    }
+    .settings-btn:active { transform: scale(.98); }
+    .settings-btn-logout { background: #feecec; color: var(--red); font-size: 14px; margin-top: 2px; }
+    .settings-btn-logout:hover { background: #fddcdc; }
+
+    /* ── Notification Drawer ── */
+    .notification-empty {
+      min-height: 180px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 20px;
+    }
+    .notification-empty-icon {
+      width: 58px; height: 58px; border-radius: 19px; background: #f2f2f4;
+      color: #777; display: grid; place-items: center; font-size: 25px; margin-bottom: 15px;
+    }
+    .notification-empty strong { font-size: 15px; margin-bottom: 7px; }
+    .notification-empty p { font-size: 13px; line-height: 1.6; color: #85858c; max-width: 300px; }
+
+    /* ── Account Detail Drawer ── */
+    .acc-detail-content { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
+    .acc-detail-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: #f5f5f7; border-radius: 20px; }
+    .acc-detail-label { font-size: 12px; font-weight: 600; color: #85858c; text-transform: uppercase; letter-spacing: .04em; }
+    .acc-detail-value { font-size: 15px; font-weight: 700; color: #171719; }
+    .acc-detail-status { font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 50px; background: #eee; color: #555; }
+    .acc-detail-status.ok   { background: #e3f8f3; color: var(--green); }
+    .acc-detail-status.err  { background: #feecec; color: var(--red); }
+    .acc-detail-status.busy { background: #fff3e0; color: var(--orange); }
+    .acc-detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+    .acc-detail-btn { height: 46px; border: 0; border-radius: 50px; font: 700 13px Inter, sans-serif; cursor: pointer; }
+    .acc-detail-btn-delete { background: #feecec; color: var(--red); }
+    .acc-detail-btn-delete:hover { background: #fddcdc; }
+    .acc-detail-btn-close { background: #171719; color: #fff; }
+
+    /* ── Auth Modal ── */
+    .auth-modal {
+      position: fixed; inset: 0; z-index: 5000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: var(--bg);
+    }
+    body:not(.authenticated) #dashboardView { display: none; }
+    body.authenticated .auth-modal { display: none; }
+    .auth-modal[hidden] { display: none; }
+    .auth-dialog { width: min(400px,100%); background: #fff; border-radius: 28px; padding: 26px; box-shadow: 0 20px 70px rgba(0,0,0,.25); }
+    .auth-dialog h2 { text-align: center; font-size: 22px; margin-bottom: 7px; }
+    .auth-subtitle { text-align: center; color: #74747b; font-size: 13px; margin-bottom: 20px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: 35px; padding: 3px; background: #f2f2f4; border-radius: 50px; margin-bottom: 18px; }
+    .auth-tabs button { height: 29px; border: 0; border-radius: 50px; padding: 0 10px; font: 700 12px Inter, sans-serif; cursor: pointer; background: transparent; color: #74747b; }
+    .auth-tabs button.active { background: #171719; color: #fff; }
+    .auth-dialog label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    .auth-dialog input { display: block; width: 100%; height: 46px; margin-top: 7px; border: 1px solid #dedee5; border-radius: 12px; padding: 0 13px; font: 14px Inter, sans-serif; }
+    .auth-dialog input:focus { outline: none; border-color: #171719; }
+    .auth-submit { width: 100%; height: 46px; margin-top: 6px; border: 0; border-radius: 50px; background: #171719; color: #fff; font-weight: 700; cursor: pointer; }
+    .auth-message { min-height: 18px; margin-top: 12px; text-align: center; color: var(--red); font-size: 12px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .drawer-overlay, .bottom-drawer { transition: none; }
+    }
+  </style>
 </head>
-<body class="nav-dark">
+<body>
 
-    <div class="bg-solid"></div>
-
-    <div class="app-root">
-        <!-- TOP NAVIGATION SECTION -->
-        <nav class="nav-container" aria-label="Main navigation">
-            <div class="nav-inner">
-                <div class="nav-row">
-                    <div class="nav-left">
-                        <input type="file" id="bg-upload-input" accept="image/*" style="display: none;" />
-                        <button class="control upload-btn" type="button" id="bg-upload-btn" aria-label="Upload background" title="Orqa fonni o'zgartirish">
-                            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-                        </button>
-                    </div>
-
-                    <div class="nav-center-search" id="searchBarContainer">
-                        <svg viewBox="0 0 24 24">
-                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-                        </svg>
-                        <input type="text" id="search-input" placeholder="Qidiruv..." aria-label="Qidirish">
-                    </div>
-
-                    <div class="nav-right">
-                        <button class="control toggle-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sheet">
-                            <span class="toggle-bar"></span>
-                        </button>
-                    </div>
-                </div>
-                <div class="sheet" id="sheet" aria-hidden="true" inert>
-                    <div class="sheet-content">
-                        <ul class="mobile-menu">
-                            <li><a class="active" data-page="homeView">Home</a></li>
-                            <li><a data-page="profileView">Profile</a></li>
-                            <li><a data-page="supportView">Support</a></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </nav>
-        
-        <!-- HOME DASHBOARD VIEW -->
-        <div class="view-section" id="homeView">
-            <div class="table-wrapper">
-                <div class="item-list" id="accountsBody"></div>
-            </div>
-        </div>
-
-        <!-- PROFILE VIEW -->
-        <div class="view-section hidden" id="profileView">
-            <div class="table-wrapper">
-                <div class="profile-container" id="profileContainerList">
-                    <!-- 1. Username Card -->
-                    <div class="profile-card">
-                        <span class="profile-card-title">Username</span>
-                        <span class="profile-card-value" id="profileUsernameVal">Foydalanuvchi</span>
-                    </div>
-
-                    <!-- 2. Language Card -->
-                    <div class="profile-card">
-                        <span class="profile-card-title">Language</span>
-                        <span class="profile-card-value">O'zbekcha</span>
-                    </div>
-
-                    <!-- 3. API Key card -->
-                    <div class="profile-card" id="openAddApiKeyCard">
-                        <span class="profile-card-title">API Key</span>
-                        <span class="profile-card-value" style="font-size: 12px; opacity: 0.7;" id="apiKeyValStatus">Bo'sh</span>
-                    </div>
-
-                    <!-- Dinamik qo'shilgan API Key'lar -->
-                    <div id="dynamicApiKeyList" style="display: none; flex-direction: column; gap: 5px; width: 100%;"></div>
-
-                    <!-- 4. Aktiv Akkauntlar Card -->
-                    <div class="profile-card">
-                        <span class="profile-card-title">Aktiv Akkauntlar</span>
-                        <span class="profile-card-value" id="profileAccCount">0 ta</span>
-                    </div>
-
-                    <!-- 5. Tizimdan chiqish tugmasi -->
-                    <div class="profile-card" style="background: rgba(255, 50, 50, 0.2); border-color: rgba(255, 50, 50, 0.4); cursor: pointer;" onclick="logout()">
-                        <span class="profile-card-title" style="color: #ff6b6b;">Tizimdan chiqish</span>
-                        <span class="profile-card-value" style="color: #ff6b6b;">&rarr;</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- SUPPORT VIEW -->
-        <div class="view-section hidden" id="supportView">
-            <div class="profile-container">
-                <!-- 1-bosqich Card -->
-                <div class="support-card-accordion">
-                    <div class="support-card-header" onclick="toggleAccordion(this)">
-                        <span class="profile-card-title">1. Akkaunt qo'shish</span>
-                        <span class="support-card-arrow"></span>
-                    </div>
-                    <div class="support-card-body">
-                        Pastki markazdagi <b>(+)</b> tugmasini bosing, email va parolni kiritib saqlang. Shundan so'ng 1 soatlik taymer va balans avtomatik ishga tushadi.
-                    </div>
-                </div>
-
-                <!-- 2-bosqich Card -->
-                <div class="support-card-accordion">
-                    <div class="support-card-header" onclick="toggleAccordion(this)">
-                        <span class="profile-card-title">2. Boshqarish va O'zgartirish</span>
-                        <span class="support-card-arrow"></span>
-                    </div>
-                    <div class="support-card-body">
-                        Ro'yxatdagi istalgan akkaunt ustiga bosib, uning parolini yangilashingiz yoki o'chirib yuborishingiz mumkin.
-                    </div>
-                </div>
-
-                <!-- 3-bosqich Card -->
-                <div class="support-card-accordion">
-                    <div class="support-card-header" onclick="toggleAccordion(this)">
-                        <span class="profile-card-title">3. Orqa fonni sozlash</span>
-                        <span class="support-card-arrow"></span>
-                    </div>
-                    <div class="support-card-body">
-                        Yuqori chap burchakdagi yuklash tugmasi orqali qurilmangizdan istalgan rasmni tanlab, orqa fon qilishingiz mumkin.
-                    </div>
-                </div>
-
-                <!-- 4-bosqich Card -->
-                <div class="support-card-accordion">
-                    <div class="support-card-header" onclick="toggleAccordion(this)">
-                        <span class="profile-card-title">4. API Kalitlarini qo'shish</span>
-                        <span class="support-card-arrow"></span>
-                    </div>
-                    <div class="support-card-body">
-                        Profile bo'limiga o'tib, API Key kartochkasi orqali o'z tokenlaringizni xavfsiz qo'shishingiz va boshqarishingiz mumkin.
-                    </div>
-                </div>
-
-                <!-- Telegram Support Card -->
-                <a href="https://t.me/alphauzs" target="_blank" class="telegram-card">
-                    <span class="profile-card-title" style="color: #ffffff;">Telegram Support</span>
-                    <span class="profile-card-value" style="color: rgba(255, 255, 255, 0.8);">@alphauzs</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- TAB BAR (Only + Button) -->
-        <nav class="glass-tab-bar" id="tabBar">
-            <a href="javascript:void(0)" class="tab-item" id="openAddAccountModalBtn" title="Akkaunt qo'shish">
-                <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-            </a>
-        </nav>
+  <!-- AUTH MODAL -->
+  <div class="auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-dialog">
+      <h2 id="authTitle">Welcome back</h2>
+      <p class="auth-subtitle" id="authSubtitle">Log in to your account</p>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="active" id="loginTab" role="tab" aria-selected="true">Login</button>
+        <button type="button" id="signupTab" role="tab" aria-selected="false">Sign Up</button>
+      </div>
+      <form id="authForm">
+        <label>Username
+          <input id="authUsername" type="text" autocomplete="username" placeholder="Username" required>
+        </label>
+        <label>Password
+          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password" minlength="6" required>
+        </label>
+        <button class="auth-submit" id="authSubmit" type="submit">Login</button>
+        <p class="auth-message" id="authMessage" aria-live="polite"></p>
+      </form>
     </div>
+  </div>
 
-    <!-- Login / Register Screen -->
-    <div class="auth-overlay" id="authScreen">
-        <div class="auth-card">
-            <div class="auth-tabs">
-                <div class="auth-tab active" id="tabLogin" onclick="switchAuthMode('login')">Login</div>
-                <div class="auth-tab" id="tabRegister" onclick="switchAuthMode('register')">Register</div>
-            </div>
-            <div class="auth-title" id="authTitle">Welcome Back</div>
-            <input type="text" class="auth-input" id="authUsername" placeholder="Username">
-            <input type="password" class="auth-input" id="authPassword" placeholder="Password">
-            <p id="authError" style="color:#f44336;font-size:13px;margin-top:8px;display:none;text-align:center;"></p>
-            <button class="auth-btn" id="authSubmitBtn" onclick="handleAuth()">Sign In</button>
+  <!-- DASHBOARD -->
+  <section class="dashboard" id="dashboardView">
+    <header class="header">
+      <div class="header-blur"></div>
+      <a class="logo" href="#dashboard">alphauzs</a>
+      <button class="header-icon left" id="settingsTrigger" type="button" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.7 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 8.92a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 8.9V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <button class="header-icon right" id="notificationTrigger" type="button" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M10 21h4"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="dash-main">
+      <section class="dashboard-cards" id="cardContainer" aria-label="Accounts">
+        <button class="dashboard-card add-account-card" id="addAccountButton" type="button">
+          <span aria-hidden="true">＋</span> Add Account
+        </button>
+      </section>
+
+      <!-- Add Account Modal -->
+      <div class="account-modal" id="accountModal" role="dialog" aria-modal="true">
+        <div class="account-dialog">
+          <h2>Add Account</h2>
+          <label>Email / Username
+            <input id="newAccEmail" type="text" placeholder="tronpick email">
+          </label>
+          <label>Password
+            <input id="newAccPassword" type="password" placeholder="tronpick password">
+          </label>
+          <label>API Key (2captcha / sctg)
+            <input id="newAccApiKey" type="text" placeholder="captcha solver api key">
+          </label>
+          <div class="account-dialog-actions">
+            <button class="cancel" id="cancelAccountAdd" type="button">Cancel</button>
+            <button id="confirmAccountAdd" type="button">Add</button>
+          </div>
+          <p class="modal-msg" id="modalMsg"></p>
         </div>
-    </div>
+      </div>
+    </main>
+  </section>
 
-    <!-- Add Account Modal Popup -->
-    <div class="modal-overlay" id="addAccountModal">
-        <div class="modal-card">
-            <div class="modal-title">Akkaunt qo'shish</div>
-            <input type="email" class="modal-input" id="newAccountEmail" placeholder="Email">
-            <input type="password" class="modal-input" id="newAccountPassword" placeholder="Parol">
-            <p id="addAccError" style="color:#f44336;font-size:12px;margin-top:6px;display:none;"></p>
-            <div class="modal-actions">
-                <button class="btn btn-cancel" id="cancelAddAccBtn">Bekor qilish</button>
-                <button class="btn btn-save" id="saveAddAccBtn">Qo'shish</button>
-            </div>
+  <!-- Overlay -->
+  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
+
+  <!-- Settings Drawer -->
+  <section class="bottom-drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true">
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="settings-content">
+      <div class="settings-user-card">
+        <div class="settings-avatar" id="settingsAvatar">U</div>
+        <div class="settings-user-info">
+          <span class="settings-user-label">Username</span>
+          <span class="settings-username" id="settingsUsername">—</span>
         </div>
+      </div>
+      <button class="settings-btn settings-btn-logout" id="settingsLogoutBtn" type="button">Log out</button>
     </div>
+  </section>
 
-    <!-- Add API Key Modal Popup -->
-    <div class="modal-overlay" id="addApiKeyModal">
-        <div class="modal-card">
-            <div class="modal-title">API Key qo'shish</div>
-            <input type="text" class="modal-input" id="newApiKeyName" placeholder="API Key nomi (masalan: Token)">
-            <input type="text" class="modal-input" id="newApiKeyValue" placeholder="Kalit qiymati">
-            <div class="modal-actions">
-                <button class="btn btn-cancel" id="cancelAddApiKeyBtn">Bekor qilish</button>
-                <button class="btn btn-save" id="saveAddApiKeyBtn">Saqlash</button>
-            </div>
+  <!-- Notification Drawer -->
+  <section class="bottom-drawer" id="notificationDrawer" role="dialog" aria-modal="true" aria-label="Notifications" aria-hidden="true">
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="notification-empty">
+      <div class="notification-empty-icon"><i class="fa-regular fa-bell"></i></div>
+      <strong>No notifications yet</strong>
+      <p>New messages and updates will appear here.</p>
+    </div>
+  </section>
+
+  <!-- Account Detail Drawer -->
+  <section class="bottom-drawer" id="accDetailDrawer" role="dialog" aria-modal="true" aria-label="Account detail" aria-hidden="true">
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="acc-detail-content" id="accDetailContent"></div>
+  </section>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ── State ─────────────────────────────────────────────────────────────────
+    let TOKEN    = localStorage.getItem('alpha_token') || '';
+    let USERNAME = localStorage.getItem('alpha_user')  || '';
+    let WS       = null;
+
+    const API = window.location.origin;  // same origin as the FastAPI server
+
+    // ── DOM refs ──────────────────────────────────────────────────────────────
+    const authModal         = document.getElementById('authModal');
+    const authForm          = document.getElementById('authForm');
+    const authUsername      = document.getElementById('authUsername');
+    const authPassword      = document.getElementById('authPassword');
+    const authMessage       = document.getElementById('authMessage');
+    const authTitle         = document.getElementById('authTitle');
+    const authSubtitle      = document.getElementById('authSubtitle');
+    const authSubmit        = document.getElementById('authSubmit');
+    const loginTab          = document.getElementById('loginTab');
+    const signupTab         = document.getElementById('signupTab');
+    const cardContainer     = document.getElementById('cardContainer');
+    const addAccountButton  = document.getElementById('addAccountButton');
+    const accountModal      = document.getElementById('accountModal');
+    const newAccEmail       = document.getElementById('newAccEmail');
+    const newAccPassword    = document.getElementById('newAccPassword');
+    const newAccApiKey      = document.getElementById('newAccApiKey');
+    const modalMsg          = document.getElementById('modalMsg');
+    const overlay           = document.getElementById('drawerOverlay');
+    const settingsDrawer    = document.getElementById('settingsDrawer');
+    const notificationDrawer= document.getElementById('notificationDrawer');
+    const accDetailDrawer   = document.getElementById('accDetailDrawer');
+    const accDetailContent  = document.getElementById('accDetailContent');
+    const settingsUsername  = document.getElementById('settingsUsername');
+    const settingsAvatar    = document.getElementById('settingsAvatar');
+    const settingsLogoutBtn = document.getElementById('settingsLogoutBtn');
+    const settingsTrigger   = document.getElementById('settingsTrigger');
+    const notificationTrigger = document.getElementById('notificationTrigger');
+
+    // ── Drawer system ─────────────────────────────────────────────────────────
+    const allDrawers = [settingsDrawer, notificationDrawer, accDetailDrawer];
+
+    const closeAllDrawers = () => {
+      allDrawers.forEach(d => {
+        d.classList.remove('active');
+        d.setAttribute('aria-hidden', 'true');
+      });
+      overlay.classList.remove('active');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('drawer-open');
+    };
+
+    const openDrawer = d => {
+      closeAllDrawers();
+      d.classList.add('active');
+      d.setAttribute('aria-hidden', 'false');
+      overlay.classList.add('active');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('drawer-open');
+    };
+
+    settingsTrigger.addEventListener('click',      () => openDrawer(settingsDrawer));
+    notificationTrigger.addEventListener('click',  () => openDrawer(notificationDrawer));
+    overlay.addEventListener('click', closeAllDrawers);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAllDrawers(); });
+
+    // Swipe-down to close
+    allDrawers.forEach(drawer => {
+      let startY = 0, curY = 0, dragging = false;
+      drawer.addEventListener('touchstart', e => {
+        if (!e.touches.length || drawer.scrollTop > 0) return;
+        startY = curY = e.touches[0].clientY; dragging = true;
+        drawer.style.transition = 'none';
+      }, { passive: true });
+      drawer.addEventListener('touchmove', e => {
+        if (!dragging || !e.touches.length) return;
+        curY = e.touches[0].clientY;
+        const diff = curY - startY;
+        if (diff > 0) drawer.style.transform = `translateY(${diff}px)`;
+      }, { passive: true });
+      const finish = () => {
+        if (!dragging) return; dragging = false;
+        const dist = Math.max(0, curY - startY);
+        drawer.style.transition = '';
+        if (dist > 80) closeAllDrawers(); else drawer.style.transform = '';
+      };
+      drawer.addEventListener('touchend', finish, { passive: true });
+      drawer.addEventListener('touchcancel', finish, { passive: true });
+    });
+
+    // ── Auth ──────────────────────────────────────────────────────────────────
+    let authMode = 'login';
+
+    const setAuthMode = mode => {
+      authMode = mode;
+      const su = mode === 'signup';
+      authTitle.textContent    = su ? 'Create account' : 'Welcome back';
+      authSubtitle.textContent = su ? 'Sign up to get started' : 'Log in to your account';
+      authSubmit.textContent   = su ? 'Create Account' : 'Login';
+      authPassword.autocomplete = su ? 'new-password' : 'current-password';
+      loginTab.classList.toggle('active', !su);
+      signupTab.classList.toggle('active', su);
+      loginTab.setAttribute('aria-selected', String(!su));
+      signupTab.setAttribute('aria-selected', String(su));
+      authMessage.textContent = '';
+    };
+    loginTab.addEventListener('click',  () => setAuthMode('login'));
+    signupTab.addEventListener('click', () => setAuthMode('signup'));
+
+    const enterDashboard = (token, user) => {
+      TOKEN    = token;
+      USERNAME = user;
+      localStorage.setItem('alpha_token', token);
+      localStorage.setItem('alpha_user',  user);
+      document.body.classList.add('authenticated');
+      authModal.hidden = true;
+      settingsUsername.textContent = user;
+      settingsAvatar.textContent   = (user[0] || 'U').toUpperCase();
+      connectWS();
+    };
+
+    authForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const user = authUsername.value.trim();
+      const pass = authPassword.value;
+      if (!user || pass.length < 6) {
+        authMessage.textContent = 'Username va parol (kamida 6 belgi) kiriting.';
+        return;
+      }
+      authSubmit.disabled = true;
+      authSubmit.textContent = 'Kutilmoqda...';
+      try {
+        const endpoint = authMode === 'signup' ? '/api/register' : '/api/login';
+        const res = await fetch(API + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: user, password: pass }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          enterDashboard(data.token, data.username);
+          authPassword.value = '';
+        } else {
+          authMessage.textContent = data.error || 'Xato yuz berdi.';
+        }
+      } catch {
+        authMessage.textContent = 'Server bilan aloqa yo\'q.';
+      } finally {
+        authSubmit.disabled = false;
+        authSubmit.textContent = authMode === 'signup' ? 'Create Account' : 'Login';
+      }
+    });
+
+    // ── WebSocket ─────────────────────────────────────────────────────────────
+    let wsReconnectTimer = null;
+
+    const connectWS = () => {
+      if (!TOKEN) return;
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      const url   = `${proto}://${location.host}/ws?token=${TOKEN}`;
+      if (WS) { try { WS.close(); } catch(_) {} }
+
+      WS = new WebSocket(url);
+
+      WS.addEventListener('message', e => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.type === 'state') renderAccounts(msg.accounts);
+        } catch(_) {}
+      });
+
+      WS.addEventListener('close', () => {
+        // Auto-reconnect after 3s — handles network hiccups gracefully
+        clearTimeout(wsReconnectTimer);
+        wsReconnectTimer = setTimeout(connectWS, 3000);
+      });
+
+      WS.addEventListener('error', () => {
+        try { WS.close(); } catch(_) {}
+      });
+    };
+
+    // ── Account Cards ─────────────────────────────────────────────────────────
+    // Keyed by email → <div> so we patch in-place instead of full re-render.
+    // This prevents 50+ cards from flickering every second.
+    const cardMap = new Map();
+
+    const fmtTimer = secs => {
+      const s = Math.max(0, Math.round(secs));
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+    };
+
+    const statusClass = status => {
+      const s = (status || '').toUpperCase();
+      if (['LOGGED IN','SUCCESS'].includes(s))                        return 'ok';
+      if (['ERROR'].includes(s))                                      return 'err';
+      if (['PROCESSING','CONNECTING','RECONNECTING'].includes(s))     return 'busy';
+      return '';
+    };
+
+    const renderAccounts = accounts => {
+      const addBtn = document.getElementById('addAccountButton');
+      const seen   = new Set();
+
+      accounts.forEach(acc => {
+        const email = acc.name;
+        seen.add(email);
+
+        if (cardMap.has(email)) {
+          // Patch existing card — no DOM thrash
+          const card = cardMap.get(email);
+          card.dataset.status = acc.status || '';
+          card.querySelector('.card-username').textContent = email;
+          card.querySelector('.card-balance').textContent  = parseFloat(acc.balance || 0).toFixed(6);
+          card.querySelector('.card-timer').textContent    = fmtTimer(acc.timeLeft || 0);
+        } else {
+          // Create new card
+          const card = document.createElement('div');
+          card.className   = 'dashboard-card';
+          card.dataset.status = acc.status || '';
+          card.dataset.email  = email;
+          card.innerHTML = `
+            <span class="card-username"></span>
+            <span class="card-balance"></span>
+            <span class="card-timer"></span>
+          `;
+          card.querySelector('.card-username').textContent = email;
+          card.querySelector('.card-balance').textContent  = parseFloat(acc.balance || 0).toFixed(6);
+          card.querySelector('.card-timer').textContent    = fmtTimer(acc.timeLeft || 0);
+          card.addEventListener('click', () => openAccDetail(acc));
+          cardContainer.insertBefore(card, addBtn);
+          cardMap.set(email, card);
+        }
+      });
+
+      // Remove cards for deleted accounts
+      cardMap.forEach((card, email) => {
+        if (!seen.has(email)) {
+          card.remove();
+          cardMap.delete(email);
+        }
+      });
+    };
+
+    // Live timer tick — just formats the existing timeLeft server value down
+    // so cards still count between WebSocket pushes
+    setInterval(() => {
+      cardMap.forEach((card, email) => {
+        const timerEl = card.querySelector('.card-timer');
+        if (!timerEl) return;
+        const cur = timerEl.textContent;
+        const [mm, ss] = cur.split(':').map(Number);
+        const total = mm * 60 + ss;
+        if (total > 0) timerEl.textContent = fmtTimer(total - 1);
+      });
+    }, 1000);
+
+    // ── Account Detail Drawer ─────────────────────────────────────────────────
+    let detailEmail = null;
+
+    const openAccDetail = acc => {
+      detailEmail = acc.name;
+      const sc = statusClass(acc.status);
+      accDetailContent.innerHTML = `
+        <div class="acc-detail-row">
+          <span class="acc-detail-label">Email</span>
+          <span class="acc-detail-value" style="font-size:13px;word-break:break-all">${acc.name}</span>
         </div>
-    </div>
-
-    <!-- Account Action Modal (Edit Password / Delete) -->
-    <div class="modal-overlay" id="accountActionModal">
-        <div class="modal-card">
-            <div class="modal-title" id="actionModalTitle">Akkauntni boshqarish</div>
-            <input type="password" class="modal-input" id="editPasswordInput" placeholder="Yangi parol">
-            <div class="modal-actions" style="flex-direction: column; gap: 8px;">
-                <button class="btn btn-save" id="saveEditPassBtn" style="width: 100%;">Parolni yangilash</button>
-                <button class="btn btn-danger" id="deleteAccountBtn" style="width: 100%;">Akkauntni o'chirish</button>
-                <button class="btn btn-cancel" id="cancelActionBtn" style="width: 100%;">Bekor qilish</button>
-            </div>
+        <div class="acc-detail-row">
+          <span class="acc-detail-label">Balance</span>
+          <span class="acc-detail-value">${parseFloat(acc.balance||0).toFixed(6)} TRX</span>
         </div>
-    </div>
+        <div class="acc-detail-row">
+          <span class="acc-detail-label">Status</span>
+          <span class="acc-detail-status ${sc}">${acc.status || 'UNKNOWN'}</span>
+        </div>
+        <div class="acc-detail-row">
+          <span class="acc-detail-label">Next claim</span>
+          <span class="acc-detail-value">${fmtTimer(acc.timeLeft||0)}</span>
+        </div>
+        <div class="acc-detail-actions">
+          <button class="acc-detail-btn acc-detail-btn-delete" id="detailDeleteBtn">Delete</button>
+          <button class="acc-detail-btn acc-detail-btn-close" id="detailCloseBtn">Close</button>
+        </div>
+      `;
+      document.getElementById('detailCloseBtn').addEventListener('click', closeAllDrawers);
+      document.getElementById('detailDeleteBtn').addEventListener('click', deleteCurrentAcc);
+      openDrawer(accDetailDrawer);
+    };
 
-    <script>
-        let authToken   = sessionStorage.getItem('authToken') || null;
-        let currentUser = sessionStorage.getItem('authUser')  || null;
-        let accounts    = [];
-        let apiKeys     = [];
-        let selectedAccountEmail = null;
-        let searchQuery = '';
-        let ws = null;
-
-        function showErr(id, msg) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.textContent = msg;
-            el.style.display = msg ? 'block' : 'none';
-        }
-
-        function formatTime(seconds) {
-            if (!seconds || seconds <= 0) return 'Tayyor';
-            const m = Math.floor(seconds / 60);
-            const s = seconds % 60;
-            return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-        }
-
-        function statusColor(s) {
-            if (!s) return '#aaa';
-            const u = s.toUpperCase();
-            if (u === 'SUCCESS' || u === 'LOGGED IN') return '#4caf50';
-            if (u === 'ERROR')                         return '#f44336';
-            if (u === 'PROCESSING')                    return '#ff9800';
-            if (u === 'CONNECTING')                    return '#29b6f6';
-            return '#aaaaaa';
-        }
-
-        function render() {
-            const container = document.getElementById('accountsBody');
-            if (!container) return;
-            container.innerHTML = '';
-
-            const filtered = accounts.filter(a => (a.name || '').toLowerCase().includes(searchQuery));
-
-            if (filtered.length === 0) {
-                container.innerHTML = `<div class="empty-msg">${
-                    accounts.length === 0
-                        ? "Hali akkauntlar qo'shilmadi."
-                        : 'Mos keladigan akkaunt topilmadi.'
-                }</div>`;
-            } else {
-                filtered.forEach(acc => {
-                    const row = document.createElement('div');
-                    row.className = 'interactive-card grid-row';
-                    const isRunning = acc.status && acc.status !== 'SUCCESS' && acc.status !== 'LOGGED IN';
-                    const col3 = isRunning
-                        ? `<span class="timer-text" style="color:${statusColor(acc.status)}">${acc.status}</span>`
-                        : `<span class="timer-text">${formatTime(acc.timeLeft)}</span>`;
-                    row.innerHTML = `
-                        <div class="col-1"><span class="account-name">${acc.name}</span></div>
-                        <div class="col-2"><span class="balance-text">${parseFloat(acc.balance||0).toFixed(6)}</span></div>
-                        <div class="col-3">${col3}</div>
-                    `;
-                    row.addEventListener('click', () => openAccountActionModal(acc.name));
-                    container.appendChild(row);
-                });
-            }
-
-            const countEl = document.getElementById('profileAccCount');
-            if (countEl) countEl.textContent = `${accounts.length} ta`;
-            renderApiKeys();
-        }
-
-        function renderApiKeys() {
-            const list = document.getElementById('dynamicApiKeyList');
-            const status = document.getElementById('apiKeyValStatus');
-            if (!list) return;
-            list.innerHTML = '';
-            if (apiKeys.length > 0) {
-                if (status) status.textContent = `${apiKeys.length} ta saqlangan`;
-                list.style.display = 'flex';
-                apiKeys.forEach((k, i) => {
-                    const card = document.createElement('div');
-                    card.className = 'profile-card';
-                    card.innerHTML = `
-                        <span class="profile-card-title">${k.name}</span>
-                        <div style="display:flex;align-items:center;gap:10px;">
-                            <span class="profile-card-value" style="font-size:12px;opacity:0.7">${k.key.substring(0,6)}...</span>
-                            <button class="btn btn-danger" style="height:26px;padding:0 10px;font-size:11px;border-radius:13px;"
-                                onclick="deleteApiKey(${i})">O'chirish</button>
-                        </div>`;
-                    list.appendChild(card);
-                });
-            } else {
-                if (status) status.textContent = "Bo'sh";
-                list.style.display = 'none';
-            }
-        }
-
-        function connectWS() {
-            if (!authToken) return;
-            const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-            ws = new WebSocket(`${proto}://${location.host}/ws?token=${authToken}`);
-
-            ws.onmessage = e => {
-                const msg = JSON.parse(e.data);
-                if (msg.type === 'state') {
-                    accounts = msg.accounts || [];
-                    render();
-                }
-            };
-            ws.onclose = () => { if (authToken) setTimeout(connectWS, 3000); };
-            ws.onerror = () => ws.close();
-            setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 20000);
-        }
-
-        let authMode = 'login';
-        function switchAuthMode(mode) {
-            authMode = mode;
-            document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
-            document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
-            document.getElementById('authTitle').textContent     = mode === 'login' ? 'Welcome Back' : 'Create Account';
-            document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Sign In' : 'Sign Up';
-            showErr('authError', '');
-        }
-
-        async function handleAuth() {
-            const username = document.getElementById('authUsername').value.trim().toLowerCase();
-            const password = document.getElementById('authPassword').value.trim();
-            if (!username || !password) { showErr('authError', "Maydonlarni to'ldiring"); return; }
-
-            const res  = await fetch(authMode === 'login' ? '/api/login' : '/api/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password })
-            });
-            const data = await res.json();
-            if (!data.ok) { showErr('authError', data.error || 'Xatolik'); return; }
-
-            authToken   = data.token;
-            currentUser = data.username;
-            sessionStorage.setItem('authToken', authToken);
-            sessionStorage.setItem('authUser', currentUser);
-
-            document.getElementById('profileUsernameVal').textContent = currentUser;
-            const authScreen = document.getElementById('authScreen');
-            authScreen.style.opacity = '0';
-            setTimeout(() => authScreen.classList.add('hidden'), 300);
-
-            const accs = await fetch('/api/accounts', {
-                headers: { 'Authorization': `Bearer ${authToken}` }
-            }).then(r => r.json());
-            accounts = accs.accounts || [];
-            render();
-            connectWS();
-        }
-
-        function logout() {
-            authToken = null;
-            currentUser = null;
-            accounts = [];
-            if (ws) { ws.close(); ws = null; }
-            sessionStorage.clear();
-            render();
-            const authScreen = document.getElementById('authScreen');
-            authScreen.classList.remove('hidden');
-            authScreen.style.opacity = '1';
-            document.getElementById('authUsername').value = '';
-            document.getElementById('authPassword').value = '';
-            switchAuthMode('login');
-        }
-
-        const addAccountModal = document.getElementById('addAccountModal');
-        document.getElementById('openAddAccountModalBtn').addEventListener('click', () => {
-            document.getElementById('newAccountEmail').value = '';
-            document.getElementById('newAccountPassword').value = '';
-            showErr('addAccError', '');
-            addAccountModal.classList.add('active');
-            document.getElementById('newAccountEmail').focus();
+    const deleteCurrentAcc = async () => {
+      if (!detailEmail) return;
+      const btn = document.getElementById('detailDeleteBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
+      try {
+        const res = await fetch(API + '/api/accounts/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+          body: JSON.stringify({ name: detailEmail }),
         });
-
-        document.getElementById('cancelAddAccBtn').addEventListener('click', () => {
-            addAccountModal.classList.remove('active');
-        });
-
-        document.getElementById('saveAddAccBtn').addEventListener('click', async () => {
-            const name = document.getElementById('newAccountEmail').value.trim();
-            const password = document.getElementById('newAccountPassword').value.trim();
-            if (!name || !password) {
-                showErr('addAccError', 'Email va parolni kiriting');
-                return;
-            }
-            if (apiKeys.length === 0) {
-                showErr('addAccError', 'Avval Profile > API Key qo\'shing');
-                return;
-            }
-            const api_key = apiKeys[0].key;
-            const res  = await fetch('/api/accounts', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-                body: JSON.stringify({ name, password, api_key })
-            });
-            const data = await res.json();
-            if (!data.ok) { showErr('addAccError', data.error || 'Xatolik'); return; }
-            addAccountModal.classList.remove('active');
-        });
-
-        const accountActionModal = document.getElementById('accountActionModal');
-        function openAccountActionModal(name) {
-            selectedAccountEmail = name;
-            document.getElementById('actionModalTitle').textContent = name;
-            document.getElementById('editPasswordInput').value = '';
-            accountActionModal.classList.add('active');
-            document.getElementById('editPasswordInput').focus();
+        const data = await res.json();
+        if (data.ok) {
+          closeAllDrawers();
+        } else {
+          alert(data.error || 'Xato yuz berdi.');
+          if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
         }
+      } catch {
+        alert('Server bilan aloqa yo\'q.');
+        if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
+      }
+    };
 
-        document.getElementById('cancelActionBtn').addEventListener('click', () => {
-            accountActionModal.classList.remove('active');
+    // ── Add Account Modal ─────────────────────────────────────────────────────
+    addAccountButton.addEventListener('click', () => {
+      accountModal.classList.add('active');
+      newAccEmail.focus({ preventScroll: true });
+      modalMsg.textContent = '';
+    });
+    document.getElementById('cancelAccountAdd').addEventListener('click', () => {
+      accountModal.classList.remove('active');
+    });
+    accountModal.addEventListener('click', e => {
+      if (e.target === accountModal) accountModal.classList.remove('active');
+    });
+
+    document.getElementById('confirmAccountAdd').addEventListener('click', async () => {
+      const email  = newAccEmail.value.trim();
+      const pass   = newAccPassword.value.trim();
+      const apiKey = newAccApiKey.value.trim();
+      if (!email || !pass || !apiKey) {
+        modalMsg.textContent = 'Barcha maydonlarni to\'ldiring.';
+        return;
+      }
+      const btn = document.getElementById('confirmAccountAdd');
+      btn.disabled = true; btn.textContent = 'Adding...';
+      modalMsg.textContent = '';
+      try {
+        const res = await fetch(API + '/api/accounts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+          body: JSON.stringify({ name: email, password: pass, api_key: apiKey }),
         });
-
-        document.getElementById('saveEditPassBtn').addEventListener('click', async () => {
-            const newPass = document.getElementById('editPasswordInput').value.trim();
-            if (!newPass) { alert("Parol bo'sh bo'lishi mumkin emas!"); return; }
-            const res  = await fetch('/api/accounts/update', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-                body: JSON.stringify({ name: selectedAccountEmail, password: newPass })
-            });
-            const data = await res.json();
-            alert(data.ok ? 'Parol yangilandi!' : (data.error || 'Xatolik'));
-            if (data.ok) accountActionModal.classList.remove('active');
-        });
-
-        document.getElementById('deleteAccountBtn').addEventListener('click', async () => {
-            if (!confirm("Haqiqatan ham bu akkauntni o'chirmoqchimisiz?")) return;
-            const res  = await fetch('/api/accounts/delete', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-                body: JSON.stringify({ name: selectedAccountEmail })
-            });
-            const data = await res.json();
-            if (data.ok) {
-                accounts = accounts.filter(a => a.name !== selectedAccountEmail);
-                render();
-                accountActionModal.classList.remove('active');
-            } else {
-                alert(data.error || 'Xatolik');
-            }
-        });
-
-        const addApiKeyModal = document.getElementById('addApiKeyModal');
-        document.getElementById('openAddApiKeyCard').addEventListener('click', () => {
-            document.getElementById('newApiKeyName').value = '';
-            document.getElementById('newApiKeyValue').value = '';
-            addApiKeyModal.classList.add('active');
-            document.getElementById('newApiKeyName').focus();
-        });
-
-        document.getElementById('cancelAddApiKeyBtn').addEventListener('click', () => {
-            addApiKeyModal.classList.remove('active');
-        });
-
-        document.getElementById('saveAddApiKeyBtn').addEventListener('click', () => {
-            const name = document.getElementById('newApiKeyName').value.trim();
-            const key  = document.getElementById('newApiKeyValue').value.trim();
-            if (!name || !key) { alert('Nom va kalit qiymatini kiriting'); return; }
-            apiKeys.push({ name, key });
-            renderApiKeys();
-            addApiKeyModal.classList.remove('active');
-        });
-
-        function deleteApiKey(index) {
-            if (confirm("Haqiqatan ham bu API kalitni o'chirmoqchimisiz?")) {
-                apiKeys.splice(index, 1);
-                renderApiKeys();
-            }
+        const data = await res.json();
+        if (data.ok) {
+          newAccEmail.value = '';
+          newAccPassword.value = '';
+          newAccApiKey.value = '';
+          accountModal.classList.remove('active');
+        } else {
+          modalMsg.textContent = data.error || 'Xato yuz berdi.';
         }
+      } catch {
+        modalMsg.textContent = 'Server bilan aloqa yo\'q.';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Add';
+      }
+    });
 
-        document.getElementById('search-input').addEventListener('input', function(e) {
-            searchQuery = e.target.value.toLowerCase().trim();
-            render();
-        });
+    // ── Settings ──────────────────────────────────────────────────────────────
+    settingsLogoutBtn.addEventListener('click', () => {
+      closeAllDrawers();
+      TOKEN = ''; USERNAME = '';
+      localStorage.removeItem('alpha_token');
+      localStorage.removeItem('alpha_user');
+      if (WS) { try { WS.close(); } catch(_) {} WS = null; }
+      clearTimeout(wsReconnectTimer);
+      cardMap.forEach(c => c.remove());
+      cardMap.clear();
+      document.body.classList.remove('authenticated');
+      authModal.hidden = false;
+      authUsername.value = '';
+      authPassword.value = '';
+      setAuthMode('login');
+      authUsername.focus({ preventScroll: true });
+    });
 
-        (function () {
-            const nav = document.querySelector(".nav-container");
-            const sheet = document.getElementById("sheet");
-            const toggle = document.querySelector(".toggle-btn");
-            const mobileLinks = Array.prototype.slice.call(sheet.querySelectorAll(".mobile-menu a"));
-            const uploadBtn = document.getElementById("bg-upload-btn");
-            const uploadInput = document.getElementById("bg-upload-input");
-
-            uploadBtn.addEventListener("click", () => uploadInput.click());
-            uploadInput.addEventListener("change", function(event) {
-                const file = event.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        document.body.style.backgroundImage = "url('" + e.target.result + "')";
-                        document.querySelector('.bg-solid').style.backgroundColor = 'transparent';
-                    };
-                    reader.readAsDataURL(file);
-                }
-            });
-
-            mobileLinks.forEach(function(link) {
-                link.addEventListener("click", function() {
-                    mobileLinks.forEach(l => l.classList.remove("active"));
-                    this.classList.add("active");
-                    switchPage(this.getAttribute("data-page"));
-                    setOpen(false);
-                });
-            });
-
-            function switchPage(pageId) {
-                document.querySelectorAll(".view-section").forEach(v => v.classList.add("hidden"));
-                const selectedView = document.getElementById(pageId);
-                if (selectedView) selectedView.classList.remove("hidden");
-
-                const searchBar = document.getElementById("searchBarContainer");
-                const tabBar = document.getElementById("tabBar");
-                if (pageId === "homeView") {
-                    searchBar.style.display = "flex";
-                    tabBar.style.display = "inline-flex";
-                } else {
-                    searchBar.style.display = "none";
-                    tabBar.style.display = "none";
-                }
-            }
-
-            function setOpen(getOpen) {
-                const open = typeof getOpen === "boolean" ? getOpen : !nav.classList.contains("nav--open");
-                nav.classList.toggle("nav--open", open);
-                toggle.setAttribute("aria-expanded", String(open));
-                toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-                sheet.setAttribute("aria-hidden", String(!open));
-                if (open) { sheet.removeAttribute("inert"); } else { sheet.setAttribute("inert", ""); }
-            }
-
-            toggle.addEventListener("click", () => setOpen());
-            document.addEventListener("keydown", event => {
-                if (event.key === 'Escape' && nav.classList.contains('nav--open')) {
-                    setOpen(false);
-                    toggle.focus();
-                }
-            });
-        })();
-
-        function toggleAccordion(header) {
-            const parent = header.parentElement;
-            const isOpen = parent.classList.contains('open');
-            document.querySelectorAll('.support-card-accordion').forEach(c => c.classList.remove('open'));
-            if (!isOpen) parent.classList.add('open');
+    // ── Auto-login if token saved ─────────────────────────────────────────────
+    if (TOKEN && USERNAME) {
+      // Verify token is still valid by fetching accounts
+      fetch(API + '/api/accounts', {
+        headers: { 'Authorization': `Bearer ${TOKEN}` },
+      }).then(r => {
+        if (r.ok) {
+          enterDashboard(TOKEN, USERNAME);
+        } else {
+          localStorage.removeItem('alpha_token');
+          localStorage.removeItem('alpha_user');
         }
+      }).catch(() => {
+        // Server offline — still enter dashboard, WS will reconnect
+        enterDashboard(TOKEN, USERNAME);
+      });
+    }
 
-        window.addEventListener('load', async () => {
-            render();
-            if (authToken && currentUser) {
-                document.getElementById('profileUsernameVal').textContent = currentUser;
-                const authScreen = document.getElementById('authScreen');
-                authScreen.style.opacity = '0';
-                authScreen.classList.add('hidden');
-
-                try {
-                    const data = await fetch('/api/accounts', {
-                        headers: { 'Authorization': `Bearer ${authToken}` }
-                    }).then(r => r.json());
-                    accounts = data.accounts || [];
-                    render();
-                    connectWS();
-                } catch {
-                    sessionStorage.clear();
-                    authToken = null;
-                    const as = document.getElementById('authScreen');
-                    as.style.opacity = '1';
-                    as.classList.remove('hidden');
-                }
-            }
-        });
-    </script>
+  })();
+  </script>
 </body>
 </html>

@@ -603,7 +603,6 @@
           <h2 id="accountLoginTitle">Add Account</h2>
           <label>Email / Username<input id="newAccountEmail" name="email" type="text" autocomplete="username" placeholder="TronPick email"></label>
           <label>Password<input id="newAccountPassword" name="password" type="password" autocomplete="current-password" placeholder="TronPick password"></label>
-          <label>API Key<input id="newAccountApiKey" name="api_key" type="text" autocomplete="off" placeholder="2captcha / sctg API key"></label>
           <div class="account-dialog-actions">
             <button class="cancel" id="cancelAccountAdd" type="button">Cancel</button>
             <button id="confirmAccountAdd" type="button">Add</button>
@@ -966,9 +965,8 @@
 
       // ── Add Account Modal ─────────────────────────────────────────────────────
       const accountModal    = document.getElementById('accountModal');
-      const emailInput      = document.getElementById('newAccountEmail');
-      const passwordInput   = document.getElementById('newAccountPassword');
-      const apiKeyAddInput  = document.getElementById('newAccountApiKey');
+      const emailInput       = document.getElementById('newAccountEmail');
+      const passwordInput    = document.getElementById('newAccountPassword');
       const accountDialogMsg = document.getElementById('accountDialogMsg');
 
       addAccountButton.addEventListener('click', () => {
@@ -988,8 +986,7 @@
       document.getElementById('confirmAccountAdd').addEventListener('click', async () => {
         const email  = emailInput.value.trim();
         const pass   = passwordInput.value.trim();
-        // Use per-account API key field; fall back to default key saved in settings
-        const apiKey = apiKeyAddInput.value.trim() || localStorage.getItem(API_STORAGE_KEY) || '';
+        const apiKey = localStorage.getItem(API_STORAGE_KEY) || '';
 
         if (!email || !pass) {
           accountDialogMsg.textContent = 'Email va passwordni kiriting.';
@@ -997,8 +994,7 @@
           return;
         }
         if (!apiKey) {
-          accountDialogMsg.textContent = 'API Key kiriting (yoki Settingsda saqlang).';
-          apiKeyAddInput.focus();
+          accountDialogMsg.textContent = 'Avval Settingsda API Key saqlang.';
           return;
         }
 
@@ -1018,9 +1014,8 @@
           });
           const data = await res.json();
           if (data.ok) {
-            emailInput.value     = '';
-            passwordInput.value  = '';
-            apiKeyAddInput.value = '';
+            emailInput.value    = '';
+            passwordInput.value = '';
             accountModal.classList.remove('active');
           } else {
             accountDialogMsg.textContent = data.error || 'Xato yuz berdi.';

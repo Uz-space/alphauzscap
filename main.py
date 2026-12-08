@@ -249,6 +249,7 @@ user_state:   dict[str, list[dict[str, Any]]]       = {}
 ws_pool:      dict[str, set[WebSocket]]             = {}
 state_locks:  dict[str, threading.Lock]             = {}
 running_bots: dict[str, set[str]]                   = {}
+stop_events:  dict[tuple[str, str], threading.Event] = {}
 
 _loop: asyncio.AbstractEventLoop = None
 
@@ -332,11 +333,22 @@ def _update_acc(username: str, name: str, **fields) -> None:
         asyncio.run_coroutine_threadsafe(_push(username), _loop)
 
 
+def _stop_bot(username: str, email: str) -> None:
+    with state_locks[username]:
+        stop = stop_events.pop((username, email), None)
+        running_bots[username].discard(email)
+    if stop:
+        stop.set()
+    user_bots.get(username, {}).pop(email, None)
+
+
 def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
     with state_locks[username]:
         if email in running_bots[username]:
             return
         running_bots[username].add(email)
+        stop = threading.Event()
+        stop_events[(username, email)] = stop
 
     try:
         idx = _acc_index(username, email)
@@ -387,12 +399,12 @@ def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
             displayName=bot.display_name or email.split('@')[0],
         )
 
-        while True:
+        while not stop.is_set():
             current_time = int(time.time())
             time_left = max(0, bot.target_timestamp - current_time)
             _update_acc(username, email, timeLeft=time_left, balance=bot.balance)
 
-            if time_left <= 0:
+            if time_left <= 0 and not stop.is_set():
                 bot.update_info()
                 if int(time.time()) >= bot.target_timestamp:
                     bot.claim()
@@ -404,7 +416,10 @@ def _run_bot(username: str, email: str, password: str, api_key: str) -> None:
             time.sleep(1)
     finally:
         with state_locks[username]:
-            running_bots[username].discard(email)
+            key = (username, email)
+            if stop_events.get(key, stop) is stop:
+                stop_events.pop(key, None)
+                running_bots[username].discard(email)
 
 
 def _boot_bots(username: str, accounts: list) -> None:
@@ -520,10 +535,9 @@ async def update_account(payload: dict, username: str = Depends(_get_username)):
         acc["password"] = password
         _save_data(data)
     _ensure(username)
+    _stop_bot(username, email)
     with state_locks[username]:
-        running_bots[username].discard(email)
         user_state[username] = [a for a in user_state[username] if a["name"] != email]
-    user_bots.get(username, {}).pop(email, None)
     with state_locks[username]:
         user_state[username].append({
             "name": email, "password": password,
@@ -553,10 +567,9 @@ async def delete_account(payload: dict, username: str = Depends(_get_username)):
         data["users"][username]["accounts"] = new
         _save_data(data)
     _ensure(username)
+    _stop_bot(username, email)
     with state_locks[username]:
         user_state[username] = [a for a in user_state[username] if a["name"] != email]
-        running_bots[username].discard(email)
-    user_bots.get(username, {}).pop(email, None)
     asyncio.create_task(_push(username))
     return {"ok": True}
 

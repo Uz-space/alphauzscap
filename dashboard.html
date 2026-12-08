@@ -102,6 +102,9 @@
     .account-dialog button { width:100%; height:44px; padding:0 20px; border:0; border-radius:50px; background:#171719; color:#fff; font-weight:700; cursor:pointer; user-select:none; }
     .account-dialog button.cancel { background:#eee; color:#222; }
     .account-dialog-msg { min-height:16px; margin-top:10px; text-align:center; color:#d93025; font-size:12px; }
+    .account-dialog button.danger { background:#d93025; }
+    .delete-modal-text { font-size:14px; text-align:center; color:#444; margin-bottom:6px; word-break:break-all; }
+    .dashboard-card:not(.add-account-card) { cursor:pointer; }
 
     /* ── DRAWERS ────────────────────────────────────────────────────────── */
     .drawer-trigger { border:0; background:transparent; padding:0; cursor:pointer; font:inherit; }
@@ -220,6 +223,18 @@
           <p class="account-dialog-msg" id="accountDialogMsg"></p>
         </div>
       </div>
+
+      <div class="account-modal" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="account-dialog">
+          <h2 id="deleteModalTitle">Delete Account</h2>
+          <p class="delete-modal-text" id="deleteModalText"></p>
+          <div class="account-dialog-actions">
+            <button class="cancel" id="cancelDelete" type="button">Cancel</button>
+            <button class="danger" id="confirmDelete" type="button">Delete</button>
+          </div>
+          <p class="account-dialog-msg" id="deleteDialogMsg"></p>
+        </div>
+      </div>
     </main>
   </section>
 
@@ -285,6 +300,12 @@
       var accountDialogMsg = document.getElementById('accountDialogMsg');
       var cancelAccountAdd = document.getElementById('cancelAccountAdd');
       var confirmAccountAdd= document.getElementById('confirmAccountAdd');
+      var deleteModal      = document.getElementById('deleteModal');
+      var deleteModalText  = document.getElementById('deleteModalText');
+      var deleteDialogMsg  = document.getElementById('deleteDialogMsg');
+      var cancelDelete     = document.getElementById('cancelDelete');
+      var confirmDelete    = document.getElementById('confirmDelete');
+      var pendingDeleteEmail = '';
 
       var overlay             = document.getElementById('drawerOverlay');
       var settingsTrigger     = document.querySelector('.settings-trigger');
@@ -417,6 +438,7 @@
             var tEl2 = card.querySelector('.card-timer');
             tEl2.textContent = timerTxt;
             if (!timerOn) tEl2.classList.add('is-status');
+            card.addEventListener('click', function () { openDeleteModal(email); });
             cardContainer.insertBefore(card, addAccountButton);
             cardMap.set(email, {
               el: card,
@@ -683,6 +705,62 @@
         .finally(function () {
           confirmAccountAdd.disabled    = false;
           confirmAccountAdd.textContent = 'Add';
+        });
+      });
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 12b) DELETE ACCOUNT
+      // ═══════════════════════════════════════════════════════════════════════
+      function openDeleteModal(email) {
+        pendingDeleteEmail = email;
+        deleteModalText.textContent = email;
+        deleteDialogMsg.textContent = '';
+        deleteModal.classList.add('active');
+      }
+
+      function closeDeleteModal() {
+        deleteModal.classList.remove('active');
+        pendingDeleteEmail = '';
+      }
+
+      cancelDelete.addEventListener('click', closeDeleteModal);
+
+      deleteModal.addEventListener('click', function (e) {
+        if (e.target === deleteModal) closeDeleteModal();
+      });
+
+      confirmDelete.addEventListener('click', function () {
+        var email = pendingDeleteEmail;
+        if (!email) return;
+
+        confirmDelete.disabled    = true;
+        confirmDelete.textContent = '...';
+        deleteDialogMsg.textContent = '';
+
+        fetch(API + '/api/accounts/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + TOKEN
+          },
+          body: JSON.stringify({ name: email })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data.ok) {
+            var entry = cardMap.get(email);
+            if (entry) { entry.el.remove(); cardMap.delete(email); }
+            closeDeleteModal();
+          } else {
+            deleteDialogMsg.textContent = data.error || data.detail || 'Xato yuz berdi.';
+          }
+        })
+        .catch(function () {
+          deleteDialogMsg.textContent = "Server bilan aloqa yo'q.";
+        })
+        .finally(function () {
+          confirmDelete.disabled    = false;
+          confirmDelete.textContent = 'Delete';
         });
       });
 

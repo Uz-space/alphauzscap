@@ -1,0 +1,1806 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faucet Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --white: #fff;
+      --ink: #171719;
+      --muted: #74747b;
+      --line: #e7e7eb;
+      --dark: #171719;
+      --err: #ff453a;
+      --warn: #ff9f0a;
+      --ok: #30d158;
+      --info: #64d2ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      scroll-padding-top: 65px;
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    input, textarea, [contenteditable="true"] {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, a, input {
+      outline: none;
+    }
+
+    /* Fixed Floating Pill Header — Exact 45px Size & 50px Radius */
+    .header {
+      position: fixed;
+      top: 10px;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 10px;
+      pointer-events: none;
+    }
+
+    .header-icon,
+    .header-nav {
+      pointer-events: auto;
+      box-sizing: border-box;
+      min-height: 45px;
+      max-height: 45px;
+      height: 45px;
+      border-radius: 50px;
+      border: 0;
+      backdrop-filter: blur(8px) saturate(140%);
+      -webkit-backdrop-filter: blur(8px) saturate(140%);
+    }
+
+    .header-icon {
+      flex: 0 0 45px;
+      width: 45px;
+      min-width: 45px;
+      max-width: 45px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      appearance: none;
+      -webkit-appearance: none;
+      background: #171719;
+      color: #fff;
+      cursor: pointer;
+      transition: transform .18s ease, background .18s ease;
+    }
+
+    .header-icon:active {
+      transform: scale(0.94);
+    }
+
+    .header-icon svg {
+      width: 21px;
+      height: 21px;
+      display: block;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Center 2-item Pill Navigation — Exact 10px Gap From Both Side Buttons */
+    .header-nav {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      width: auto;
+      max-width: none;
+      padding: 3px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: stretch;
+      background: #171719;
+    }
+
+    .nav-indicator {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
+      height: calc(100% - 6px);
+      border-radius: 50px;
+      background: #fff;
+      transition: transform .28s cubic-bezier(.22, 1, .36, 1);
+      pointer-events: none;
+    }
+
+    .header-nav[data-active="1"] .nav-indicator {
+      transform: translateX(100%);
+    }
+
+    .nav-tab {
+      position: relative;
+      z-index: 1;
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      padding: 0 12px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.62);
+      font: 700 13.5px/1 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: -0.2px;
+      cursor: pointer;
+      border-radius: 50px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: color .22s ease;
+    }
+
+    .nav-tab.active {
+      color: #171719;
+    }
+
+    .nav-error-dot {
+      display: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--err);
+      flex-shrink: 0;
+    }
+
+    .nav-tab.has-error .nav-error-dot {
+      display: inline-block;
+    }
+
+    /* Dashboard & Views */
+    .dashboard {
+      width: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .dash-main {
+      width: 100%;
+      padding: 65px 10px 24px;
+    }
+
+    .tab-panel {
+      display: none;
+      width: 100%;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: panelIn .22s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    @keyframes panelIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Account Cards & Log Cards — Unified 50px Dark Pill Style */
+    .dashboard-cards,
+    .logs-list {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .dashboard-card {
+      position: relative;
+      flex: 0 0 50px;
+      height: 50px;
+      min-height: 50px;
+      width: 100%;
+      background: #171719;
+      border: 1px solid #171719;
+      border-radius: 50px;
+      box-shadow: 0 8px 28px rgba(20, 20, 35, .05);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      align-items: center;
+      padding: 0 20px;
+      color: #fff;
+      font: 600 13px/1 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: .1px;
+      cursor: pointer;
+      scroll-margin-top: 65px;
+      transition: transform .16s ease;
+    }
+
+    .dashboard-card:active {
+      transform: scale(0.99);
+    }
+
+    .card-username {
+      justify-self: center;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-balance, .card-timer {
+      justify-self: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Logs Card — Exact Same 50px Pill Geometry as Account Card */
+    .log-card {
+      position: relative;
+      flex: 0 0 50px;
+      height: 50px;
+      min-height: 50px;
+      width: 100%;
+      background: #171719;
+      border: 1px solid #171719;
+      border-radius: 50px;
+      box-shadow: 0 8px 28px rgba(20, 20, 35, .05);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      color: #fff;
+      font: 600 13px/1 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: .1px;
+      cursor: pointer;
+      scroll-margin-top: 65px;
+      text-align: left;
+      transition: transform .16s ease;
+    }
+
+    .log-card:active {
+      transform: scale(0.99);
+    }
+
+    .log-card.expanded {
+      height: auto;
+      min-height: 50px;
+      border-radius: 25px;
+      padding: 15px 20px;
+      align-items: start;
+    }
+
+    .log-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: capitalize;
+    }
+
+    .log-card.expanded .log-status {
+      margin-top: 2px;
+    }
+
+    .log-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .log-card[data-level="error"] .log-dot { background: var(--err); }
+    .log-card[data-level="error"] .log-status { color: var(--err); }
+
+    .log-card[data-level="warning"] .log-dot { background: var(--warn); }
+    .log-card[data-level="warning"] .log-status { color: var(--warn); }
+
+    .log-card[data-level="success"] .log-dot { background: var(--ok); }
+    .log-card[data-level="success"] .log-status { color: var(--ok); }
+
+    .log-card[data-level="info"] .log-dot { background: var(--info); }
+    .log-card[data-level="info"] .log-status { color: var(--info); }
+
+    .log-message {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .log-card.expanded .log-message {
+      white-space: normal;
+      overflow: visible;
+      word-break: break-word;
+      text-align: left;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .log-time {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.56);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .log-card.expanded .log-time {
+      margin-top: 2px;
+    }
+
+    /* Logs Empty Pill Card */
+    .logs-empty {
+      display: none;
+      height: 50px;
+      width: 100%;
+      padding: 0 20px;
+      border-radius: 50px;
+      background: #171719;
+      color: rgba(255, 255, 255, 0.62);
+      box-shadow: 0 8px 28px rgba(20, 20, 35, .05);
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font: 600 13px/1 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .logs-empty.visible {
+      display: flex;
+    }
+
+    .logs-empty i {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    @media (max-width: 380px) {
+      .dashboard-card,
+      .log-card {
+        padding: 0 14px;
+        font-size: 12px;
+        gap: 8px;
+      }
+      .log-card.expanded {
+        padding: 13px 14px;
+      }
+      .nav-tab {
+        font-size: 13px;
+      }
+    }
+
+    /* Unified Bottom Drawers (Add Account, Settings & Delete Account) */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background: rgba(0, 0, 0, .38);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .34s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .34s;
+    }
+
+    .drawer-overlay.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity .34s cubic-bezier(.22, 1, .36, 1), visibility 0s linear 0s;
+    }
+
+    .bottom-drawer {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 3001;
+      width: auto;
+      max-height: min(82dvh, 680px);
+      background: #fff;
+      border-radius: 50px;
+      padding: 14px 24px calc(24px + env(safe-area-inset-bottom));
+      box-shadow: 0 -18px 55px rgba(0, 0, 0, .16);
+      transform: translate3d(0, calc(100% + 24px), 0);
+      visibility: hidden;
+      pointer-events: none;
+      will-change: transform;
+      touch-action: none;
+      overscroll-behavior: contain;
+      overflow: auto;
+    }
+
+    .bottom-drawer.active {
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .drawer-handle {
+      width: 42px;
+      height: 5px;
+      border-radius: 99px;
+      background: #d8d8de;
+      margin: 0 auto 14px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .bottom-drawer.is-dragging .drawer-handle {
+      cursor: grabbing;
+    }
+
+    body.drawer-open {
+      overflow: hidden;
+    }
+
+    /* Add Account Drawer Content */
+    #accountDrawer {
+      max-height: min(66dvh, 470px);
+    }
+
+    .add-account-content {
+      text-align: center;
+      padding: 2px;
+    }
+
+    .add-account-card-box {
+      background: #f5f5f7;
+      border-radius: 25px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .add-account-field {
+      position: relative;
+      display: block;
+    }
+
+    .add-account-separator {
+      height: 1px;
+      width: 100%;
+      background: #e5e5ea;
+    }
+
+    .add-account-field i {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #85858c;
+      font-size: 14px;
+      pointer-events: none;
+      transition: color .2s ease;
+    }
+
+    #accountDrawer input {
+      display: block;
+      width: 100%;
+      height: 50px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      padding: 0 18px 0 44px;
+      font: 500 14px Inter, sans-serif;
+      color: #171719;
+      transition: background .2s ease;
+    }
+
+    #accountDrawer input::placeholder {
+      color: #8b8b93;
+    }
+
+    #accountDrawer input:focus {
+      background: rgba(255, 255, 255, .72);
+    }
+
+    .add-account-field:focus-within i {
+      color: #171719;
+    }
+
+    .account-dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    #accountDrawer button {
+      height: 52px;
+      border: 0;
+      border-radius: 50px;
+      background: #171719;
+      color: #fff;
+      font: 750 14px Inter, sans-serif;
+      cursor: pointer;
+      transition: transform .16s ease, background .16s ease;
+    }
+
+    #accountDrawer button:active {
+      transform: scale(.98);
+    }
+
+    #accountDrawer button:hover {
+      background: #2c2c30;
+    }
+
+    #accountDrawer button.cancel {
+      background: #f1f1f4;
+      color: #242428;
+    }
+
+    #accountDrawer button.cancel:hover {
+      background: #e7e7ec;
+    }
+
+    /* Settings Drawer Content */
+    .settings-content {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 2px;
+      width: 100%;
+    }
+
+    .settings-api-card {
+      position: relative;
+      background: #f5f5f7;
+      border-radius: 25px;
+      overflow: hidden;
+      transition: background .2s ease;
+    }
+
+    .settings-api-card i {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #85858c;
+      font-size: 14px;
+      pointer-events: none;
+      transition: color .2s ease;
+    }
+
+    .settings-api-input {
+      display: block;
+      width: 100%;
+      height: 50px;
+      border: 0;
+      border-radius: 0;
+      padding: 0 18px 0 44px;
+      background: transparent;
+      font: 500 14px Inter, sans-serif;
+      color: #171719;
+      transition: background .2s ease;
+    }
+
+    .settings-api-input::placeholder {
+      color: #8b8b93;
+    }
+
+    .settings-api-input:focus {
+      background: rgba(255, 255, 255, .72);
+    }
+
+    .settings-api-card:focus-within i {
+      color: #171719;
+    }
+
+    .settings-api-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .settings-btn {
+      height: 48px;
+      border: 0;
+      border-radius: 50px;
+      font: 700 13px Inter, sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform .18s ease, background .18s ease;
+    }
+
+    .settings-btn:active { transform: scale(.98); }
+
+    .settings-btn-save {
+      background: #171719;
+      color: #fff;
+    }
+
+    .settings-btn-save:hover { background: #2d2d31; }
+
+    .settings-btn-delete {
+      background: #f1f1f4;
+      color: #242428;
+    }
+
+    .settings-btn-delete:hover { background: #e7e7ec; }
+
+    .settings-btn-logout {
+      width: 100%;
+      height: 50px;
+      background: #feecec;
+      color: #d93025;
+      font-size: 14px;
+      margin-top: 2px;
+    }
+
+    .settings-btn-logout:hover { background: #fddcdc; }
+
+    /* Account delete confirmation drawer */
+    #deleteAccountDrawer {
+      max-height: min(56dvh, 430px);
+      border-radius: 50px;
+    }
+
+    .delete-account-content {
+      text-align: center;
+      padding: 2px;
+    }
+
+    .delete-account-title {
+      font-size: 23px;
+      letter-spacing: -.6px;
+      font-weight: 850;
+      margin: 0 0 8px;
+      color: #171719;
+    }
+
+    .delete-account-copy {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #777780;
+      max-width: 320px;
+      margin: 0 auto 16px;
+    }
+
+    .delete-account-card-box {
+      background: #f5f5f7;
+      border-radius: 25px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .delete-account-row {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .delete-account-row-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #85858c;
+    }
+
+    .delete-account-name {
+      max-width: 68%;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+      font-weight: 750;
+      color: #171719;
+      text-align: right;
+    }
+
+    .delete-account-warning {
+      padding: 12px 18px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d93025;
+      background: rgba(255, 255, 255, .45);
+      text-align: center;
+    }
+
+    .delete-account-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .delete-account-actions button {
+      height: 52px;
+      border: 0;
+      border-radius: 50px;
+      font: 750 14px Inter, sans-serif;
+      cursor: pointer;
+      transition: transform .16s ease, background .16s ease;
+    }
+
+    .delete-account-actions button:active { transform: scale(.98); }
+    .delete-account-cancel { background: #f1f1f4; color: #242428; }
+    .delete-account-confirm { background: #dc3545; color: #fff; }
+    .delete-account-confirm:hover { background: #c92d3c; }
+
+    /* Log Details Drawer */
+    #logDetailDrawer {
+      max-height: min(74dvh, 560px);
+      border-radius: 50px;
+    }
+
+    .log-detail-content {
+      text-align: center;
+      padding: 2px;
+    }
+
+    .log-detail-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 30px;
+      padding: 0 14px;
+      border-radius: 50px;
+      font: 750 12px/1 Inter, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin: 0 auto 10px;
+      background: #f5f5f7;
+      color: #171719;
+    }
+
+    .log-detail-badge .log-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .log-detail-badge[data-level="error"] { background: #feecec; color: #d93025; }
+    .log-detail-badge[data-level="error"] .log-dot { background: var(--err); }
+
+    .log-detail-badge[data-level="warning"] { background: #fff4e5; color: #c77700; }
+    .log-detail-badge[data-level="warning"] .log-dot { background: var(--warn); }
+
+    .log-detail-badge[data-level="success"] { background: #e9f9ee; color: #1a8a3d; }
+    .log-detail-badge[data-level="success"] .log-dot { background: var(--ok); }
+
+    .log-detail-badge[data-level="info"] { background: #eaf7fc; color: #0b7ea8; }
+    .log-detail-badge[data-level="info"] .log-dot { background: var(--info); }
+
+    .log-detail-title {
+      font-size: 21px;
+      letter-spacing: -.5px;
+      font-weight: 850;
+      margin: 0 0 8px;
+      color: #171719;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .log-detail-desc {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #6f6f78;
+      max-width: 340px;
+      margin: 0 auto 16px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .log-detail-box {
+      background: #f5f5f7;
+      border-radius: 25px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .log-detail-row {
+      padding: 13px 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .log-detail-row-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #85858c;
+      flex-shrink: 0;
+    }
+
+    .log-detail-row-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: #171719;
+      text-align: right;
+      word-break: break-word;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .log-detail-tip {
+      padding: 12px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: #3a3a40;
+      background: rgba(255, 255, 255, .55);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .log-detail-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .log-detail-actions button {
+      height: 52px;
+      border: 0;
+      border-radius: 50px;
+      font: 750 14px Inter, sans-serif;
+      cursor: pointer;
+      transition: transform .16s ease, background .16s ease;
+    }
+
+    .log-detail-actions button:active { transform: scale(.98); }
+    .log-detail-close { background: #171719; color: #fff; }
+    .log-detail-close:hover { background: #2c2c30; }
+    .log-detail-delete { background: #feecec; color: #d93025; }
+    .log-detail-delete:hover { background: #fddcdc; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .drawer-overlay { transition: none !important; }
+      .tab-panel.active { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <section class="dashboard" id="dashboardView">
+    <!-- Floating Pill Top Header -->
+    <header class="header">
+      <button class="header-icon settings-trigger" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settingsDrawer" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.7 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 8.92a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 8.9V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+
+      <nav class="header-nav" data-active="0" aria-label="Primary navigation">
+        <div class="nav-indicator" aria-hidden="true"></div>
+        <button class="nav-tab active" type="button" data-index="0">Accounts</button>
+        <button class="nav-tab" type="button" data-index="1" id="logsNavTab">Logs<span class="nav-error-dot" aria-hidden="true"></span></button>
+      </nav>
+
+      <button class="header-icon" id="addAccountButton" type="button" aria-label="Add account" aria-haspopup="dialog" aria-controls="accountDrawer" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="8.5" cy="7" r="4"/>
+          <line x1="20" y1="8" x2="20" y2="14"/>
+          <line x1="23" y1="11" x2="17" y2="11"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dash-main">
+      <!-- Accounts Tab -->
+      <section class="tab-panel active" id="accountsPanel" aria-label="Accounts">
+        <section class="dashboard-cards" aria-label="Cards"></section>
+      </section>
+
+      <!-- Logs Tab -->
+      <section class="tab-panel" id="logsPanel" aria-label="Logs">
+        <div class="logs-list" id="logsList"></div>
+        <div class="logs-empty" id="logsEmpty">
+          <i class="fa-regular fa-rectangle-list" aria-hidden="true"></i>
+          <span>No logs yet</span>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <!-- Shared Drawer Overlay -->
+  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
+
+  <!-- Add Account Drawer -->
+  <section class="bottom-drawer" id="accountDrawer" role="dialog" aria-modal="true" aria-label="Add account" aria-hidden="true">
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="add-account-content">
+      <div class="add-account-card-box">
+        <label class="add-account-field" for="newAccountEmail">
+          <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+          <input id="newAccountEmail" name="email" type="email" autocomplete="email" placeholder="Email">
+        </label>
+        <div class="add-account-separator" aria-hidden="true"></div>
+        <label class="add-account-field" for="newAccountPassword">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <input id="newAccountPassword" name="password" type="password" autocomplete="current-password" placeholder="Password">
+        </label>
+      </div>
+      <div class="account-dialog-actions">
+        <button class="cancel" id="cancelAccountAdd" type="button">Cancel</button>
+        <button id="confirmAccountAdd" type="button">Add account</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings Drawer -->
+  <section class="bottom-drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true">
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="settings-content">
+      <label class="settings-api-card" for="settingsApiKeyInput">
+        <i class="fa-solid fa-key" aria-hidden="true"></i>
+        <input class="settings-api-input" id="settingsApiKeyInput" type="text" placeholder="Key" aria-label="Key" autocomplete="off">
+      </label>
+
+      <div class="settings-api-actions">
+        <button class="settings-btn settings-btn-save" id="saveApiKeyBtn" type="button">Save</button>
+        <button class="settings-btn settings-btn-delete" id="deleteApiKeyBtn" type="button">Delete</button>
+      </div>
+
+      <button class="settings-btn settings-btn-logout" id="settingsLogoutBtn" type="button">Log out</button>
+    </div>
+  </section>
+
+  <!-- Delete Account Confirmation Drawer -->
+  <section class="bottom-drawer" id="deleteAccountDrawer" role="dialog" aria-modal="true" aria-label="Confirm account deletion" aria-hidden="true">
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="delete-account-content">
+      <h2 class="delete-account-title">Delete account?</h2>
+      <p class="delete-account-copy">This account will be removed from your dashboard.</p>
+      <div class="delete-account-card-box">
+        <div class="delete-account-row">
+          <span class="delete-account-row-label">Account</span>
+          <span class="delete-account-name" id="deleteAccountName">Account</span>
+        </div>
+        <div class="add-account-separator" aria-hidden="true"></div>
+        <div class="delete-account-warning">This action cannot be undone</div>
+      </div>
+      <div class="delete-account-actions">
+        <button class="delete-account-cancel" id="cancelAccountDelete" type="button">Keep account</button>
+        <button class="delete-account-confirm" id="confirmAccountDelete" type="button">Delete account</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Log Details Drawer -->
+  <section class="bottom-drawer" id="logDetailDrawer" role="dialog" aria-modal="true" aria-label="Log details" aria-hidden="true">
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="log-detail-content">
+      <div class="log-detail-badge" id="logDetailBadge" data-level="info">
+        <span class="log-dot" aria-hidden="true"></span>
+        <span id="logDetailLevel">Info</span>
+      </div>
+      <h2 class="log-detail-title" id="logDetailTitle">Log event</h2>
+      <p class="log-detail-desc" id="logDetailDesc">Details about this event.</p>
+      <div class="log-detail-box">
+        <div class="log-detail-row">
+          <span class="log-detail-row-label">Time</span>
+          <span class="log-detail-row-value" id="logDetailTime">--:--:--</span>
+        </div>
+        <div class="add-account-separator" aria-hidden="true"></div>
+        <div class="log-detail-row">
+          <span class="log-detail-row-label">Source</span>
+          <span class="log-detail-row-value" id="logDetailSource">System</span>
+        </div>
+        <div class="add-account-separator" aria-hidden="true"></div>
+        <div class="log-detail-tip" id="logDetailTip">Check your settings and try again.</div>
+      </div>
+      <div class="log-detail-actions">
+        <button class="log-detail-delete" id="deleteLogBtn" type="button">Delete log</button>
+        <button class="log-detail-close" id="closeLogDetailBtn" type="button">Close</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      // Logs Engine
+      const LOGS_STORAGE_KEY = 'faucet_logs';
+      const logsList = document.getElementById('logsList');
+      const logsEmpty = document.getElementById('logsEmpty');
+      const logsNavTab = document.getElementById('logsNavTab');
+
+      const getDefaultLogs = () => {
+        const now = Date.now();
+        return [
+          {
+            level: 'error',
+            message: 'Captcha solving failed (timeout after 30s)',
+            details: 'The captcha service did not return a valid token before the 30-second limit expired.',
+            source: 'Captcha Solver',
+            tip: 'Check your solver API balance or internet connection, then retry the claim.',
+            ts: now - 45 * 1000
+          },
+          {
+            level: 'warning',
+            message: 'Proxy latency high (2.4s) on account_02',
+            details: 'Requests routed through the current proxy are responding slower than expected (2400ms).',
+            source: 'Network / Proxy',
+            tip: 'Switch to a faster proxy region if timeouts start happening.',
+            ts: now - 2 * 60 * 1000
+          },
+          {
+            level: 'error',
+            message: 'Invalid API key or balance exhausted',
+            details: 'The server rejected the saved key with an authentication or insufficient-funds error.',
+            source: 'Settings / API Key',
+            tip: 'Open Settings, verify your key is correct, and make sure the account has funds.',
+            ts: now - 6 * 60 * 1000
+          },
+          {
+            level: 'success',
+            message: 'Claimed $0.0020 on user@gmail.com',
+            details: 'The faucet claim succeeded and the reward has been added to the account balance.',
+            source: 'Auto-Claim',
+            tip: 'Next claim will be available when the 60-minute timer reaches 00:00.',
+            ts: now - 12 * 60 * 1000
+          },
+          {
+            level: 'info',
+            message: 'Auto-claim cycle completed for 3 accounts',
+            details: 'All scheduled accounts were checked and updated without blocking errors.',
+            source: 'Scheduler',
+            tip: 'No action required. The dashboard will keep tracking timers automatically.',
+            ts: now - 24 * 60 * 1000
+          }
+        ];
+      };
+
+      const loadLogs = () => {
+        try {
+          const raw = localStorage.getItem(LOGS_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) return parsed;
+          }
+        } catch (_) {}
+        const defaults = getDefaultLogs();
+        saveLogs(defaults);
+        return defaults;
+      };
+
+      const saveLogs = (logs) => {
+        try {
+          localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(logs.slice(0, 100)));
+        } catch (_) {}
+      };
+
+      let logs = loadLogs();
+
+      const formatTime = (ts) => {
+        const d = new Date(ts);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+      };
+
+      const renderLogs = () => {
+        logsList.innerHTML = '';
+
+        if (!logs.length) {
+          logsEmpty.classList.add('visible');
+        } else {
+          logsEmpty.classList.remove('visible');
+          logs.forEach((entry) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'log-card';
+            card.dataset.level = entry.level || 'info';
+
+            const status = document.createElement('span');
+            status.className = 'log-status';
+            const dot = document.createElement('span');
+            dot.className = 'log-dot';
+            const label = document.createElement('span');
+            label.textContent = entry.level || 'info';
+            status.append(dot, label);
+
+            const msg = document.createElement('span');
+            msg.className = 'log-message';
+            msg.textContent = entry.message;
+
+            const time = document.createElement('span');
+            time.className = 'log-time';
+            time.textContent = formatTime(entry.ts);
+
+            card.append(status, msg, time);
+            card.addEventListener('click', () => {
+              selectedLogIndex = logs.indexOf(entry);
+              openLogDetail(entry);
+            });
+
+            logsList.appendChild(card);
+          });
+        }
+
+        const hasError = logs.some((entry) => entry.level === 'error');
+        logsNavTab.classList.toggle('has-error', hasError);
+      };
+
+      const addLog = (level, message, meta = {}) => {
+        const allowed = ['error', 'warning', 'success', 'info'];
+        const normalized = allowed.includes(level) ? level : 'info';
+        logs.unshift({
+          level: normalized,
+          message,
+          details: meta.details || '',
+          source: meta.source || 'Dashboard',
+          tip: meta.tip || '',
+          ts: Date.now()
+        });
+        saveLogs(logs);
+        renderLogs();
+      };
+
+            window.addDashboardLog = addLog;
+      window.addEventListener('error', (event) => {
+        if (event && event.message) addLog('error', event.message);
+      });
+      window.addEventListener('unhandledrejection', (event) => {
+        const reason = event && event.reason;
+        const msg = reason && reason.message ? reason.message : String(reason || 'Unhandled promise rejection');
+        addLog('error', msg);
+      });
+      window.clearDashboardLogs = () => {
+        logs = [];
+        saveLogs(logs);
+        renderLogs();
+      };
+
+      renderLogs();
+
+      // Center Pill Navigation switcher
+      const headerNav = document.querySelector('.header-nav');
+      const navTabs = document.querySelectorAll('.nav-tab');
+      const accountsPanel = document.getElementById('accountsPanel');
+      const logsPanel = document.getElementById('logsPanel');
+
+      navTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const index = tab.dataset.index;
+          headerNav.dataset.active = index;
+          navTabs.forEach((t) => t.classList.toggle('active', t === tab));
+          accountsPanel.classList.toggle('active', index === '0');
+          logsPanel.classList.toggle('active', index === '1');
+        });
+      });
+
+      const overlay = document.getElementById('drawerOverlay');
+      const settingsTrigger = document.querySelector('.settings-trigger');
+      const settingsDrawer = document.getElementById('settingsDrawer');
+      const deleteAccountDrawer = document.getElementById('deleteAccountDrawer');
+      const logDetailDrawer = document.getElementById('logDetailDrawer');
+      const addAccountButton = document.getElementById('addAccountButton');
+      const accountDrawer = document.getElementById('accountDrawer');
+      const cardsContainer = document.querySelector('.dashboard-cards');
+      const emailInput = document.getElementById('newAccountEmail');
+      const passwordInput = document.getElementById('newAccountPassword');
+
+      let selectedLogIndex = -1;
+
+      const formatFullDateTime = (ts) => {
+        const d = new Date(ts);
+        const day = String(d.getDate()).padStart(2, '0');
+        const mon = String(d.getMonth() + 1).padStart(2, '0');
+        return `${day}.${mon}.${d.getFullYear()} · ${formatTime(ts)}`;
+      };
+
+      const defaultMetaByLevel = {
+        error: {
+          desc: 'An error occurred while performing this action.',
+          tip: 'Check your settings, API key, or network connection and try again.'
+        },
+        warning: {
+          desc: 'This event needs attention, though execution may continue.',
+          tip: 'Monitor this account or adjust settings if the warning repeats.'
+        },
+        success: {
+          desc: 'The action completed successfully.',
+          tip: 'No further action is required.'
+        },
+        info: {
+          desc: 'System status update recorded by the dashboard.',
+          tip: 'No action is required.'
+        }
+      };
+
+      const openLogDetail = (entry) => {
+        const level = entry.level || 'info';
+        const fallback = defaultMetaByLevel[level] || defaultMetaByLevel.info;
+        const badge = document.getElementById('logDetailBadge');
+        badge.dataset.level = level;
+        document.getElementById('logDetailLevel').textContent = level;
+        document.getElementById('logDetailTitle').textContent = entry.message || 'Log event';
+        document.getElementById('logDetailDesc').textContent = entry.details || fallback.desc;
+        document.getElementById('logDetailTime').textContent = formatFullDateTime(entry.ts || Date.now());
+        document.getElementById('logDetailSource').textContent = entry.source || 'Dashboard';
+        document.getElementById('logDetailTip').textContent = entry.tip || fallback.tip;
+        openDrawer(logDetailDrawer, null);
+      };
+
+      document.getElementById('closeLogDetailBtn').addEventListener('click', () => closeAllDrawers(false));
+      document.getElementById('deleteLogBtn').addEventListener('click', () => {
+        if (selectedLogIndex >= 0 && selectedLogIndex < logs.length) {
+          logs.splice(selectedLogIndex, 1);
+          selectedLogIndex = -1;
+          saveLogs(logs);
+          renderLogs();
+        }
+        closeAllDrawers(false);
+      });
+
+      const drawers = [
+        { drawer: accountDrawer, trigger: addAccountButton },
+        { drawer: settingsDrawer, trigger: settingsTrigger },
+        { drawer: deleteAccountDrawer, trigger: null },
+        { drawer: logDetailDrawer, trigger: null }
+      ];
+
+      // Per-drawer physics state
+      const drawerState = new WeakMap();
+      drawers.forEach(({ drawer }) => {
+        drawerState.set(drawer, {
+          rafId: null,
+          currentY: 1000,
+          velocityY: 0,
+          isOpen: false
+        });
+      });
+
+      const stopAnimation = (drawer) => {
+        const state = drawerState.get(drawer);
+        if (state && state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+      };
+
+      const getClosedOffset = (drawer) => {
+        return Math.max(drawer.offsetHeight + 32, 320);
+      };
+
+      const setDrawerY = (drawer, y) => {
+        const state = drawerState.get(drawer);
+        const clampedY = Math.max(0, y);
+        if (state) state.currentY = clampedY;
+        drawer.style.transform = `translate3d(0, ${clampedY}px, 0)`;
+      };
+
+      const animateSpring = (drawer, targetY, initialVelocity = 0, options = {}) => {
+        stopAnimation(drawer);
+        const state = drawerState.get(drawer);
+        const {
+          stiffness = 380,
+          damping = 39,
+          clampTop = true,
+          onComplete = null
+        } = options;
+
+        let pos = state.currentY;
+        let vel = initialVelocity;
+        let lastTime = performance.now();
+
+        const tick = (now) => {
+          const dt = Math.min((now - lastTime) / 1000, 0.032);
+          lastTime = now;
+
+          const subSteps = 2;
+          const subDt = dt / subSteps;
+          for (let i = 0; i < subSteps; i++) {
+            const disp = pos - targetY;
+            const force = -stiffness * disp - damping * vel;
+            vel += force * subDt;
+            pos += vel * subDt;
+
+            if (clampTop && pos < 0) {
+              pos = 0;
+              if (vel < 0) vel = 0;
+            }
+          }
+
+          state.currentY = pos;
+          state.velocityY = vel;
+          drawer.style.transform = `translate3d(0, ${pos}px, 0)`;
+
+          const isSettled = Math.abs(pos - targetY) < 0.25 && Math.abs(vel) < 3;
+          if (isSettled) {
+            state.rafId = null;
+            state.currentY = targetY;
+            state.velocityY = 0;
+            drawer.style.transform = `translate3d(0, ${targetY}px, 0)`;
+            if (onComplete) onComplete();
+            return;
+          }
+
+          state.rafId = requestAnimationFrame(tick);
+        };
+
+        state.rafId = requestAnimationFrame(tick);
+      };
+
+      const finalizeClosedDrawer = (drawer, trigger) => {
+        const state = drawerState.get(drawer);
+        state.isOpen = false;
+        drawer.classList.remove('active', 'is-dragging');
+        drawer.setAttribute('aria-hidden', 'true');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      };
+
+      const updateOverlayAndBody = () => {
+        const anyOpen = drawers.some(({ drawer }) => drawerState.get(drawer).isOpen);
+        if (anyOpen) {
+          overlay.classList.add('active');
+          overlay.setAttribute('aria-hidden', 'false');
+          document.body.classList.add('drawer-open');
+        } else {
+          overlay.classList.remove('active');
+          overlay.setAttribute('aria-hidden', 'true');
+          document.body.classList.remove('drawer-open');
+        }
+      };
+
+      const closeSingleDrawer = (drawer, trigger, initialVelocity = 0, immediate = false) => {
+        stopAnimation(drawer);
+        const state = drawerState.get(drawer);
+        state.isOpen = false;
+        drawer.classList.remove('is-dragging');
+        drawer.setAttribute('aria-hidden', 'true');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        updateOverlayAndBody();
+
+        const targetY = getClosedOffset(drawer);
+        if (immediate || !drawer.classList.contains('active')) {
+          setDrawerY(drawer, targetY);
+          finalizeClosedDrawer(drawer, trigger);
+          return;
+        }
+
+        const launchVelocity = Math.max(initialVelocity, 260);
+        animateSpring(drawer, targetY, launchVelocity, {
+          stiffness: 420,
+          damping: 41,
+          clampTop: false,
+          onComplete: () => finalizeClosedDrawer(drawer, trigger)
+        });
+      };
+
+      const closeAllDrawers = (immediate = false) => {
+        drawers.forEach(({ drawer, trigger }) => {
+          closeSingleDrawer(drawer, trigger, 0, immediate);
+        });
+      };
+
+      const openDrawer = (targetDrawer, targetTrigger, focusEl = null) => {
+        drawers.forEach(({ drawer, trigger }) => {
+          if (drawer !== targetDrawer) {
+            closeSingleDrawer(drawer, trigger, 0, true);
+          }
+        });
+
+        stopAnimation(targetDrawer);
+        const state = drawerState.get(targetDrawer);
+        state.isOpen = true;
+
+        targetDrawer.classList.remove('is-dragging');
+        targetDrawer.classList.add('active');
+        targetDrawer.setAttribute('aria-hidden', 'false');
+        if (targetTrigger) targetTrigger.setAttribute('aria-expanded', 'true');
+        updateOverlayAndBody();
+
+        const closedY = getClosedOffset(targetDrawer);
+        if (state.currentY > closedY || state.currentY <= 0) {
+          setDrawerY(targetDrawer, closedY);
+        }
+
+        animateSpring(targetDrawer, 0, -120, {
+          stiffness: 380,
+          damping: 39,
+          clampTop: true,
+          onComplete: () => {
+            if (focusEl && state.isOpen) focusEl.focus();
+          }
+        });
+      };
+
+      settingsTrigger.addEventListener('click', () => openDrawer(settingsDrawer, settingsTrigger));
+      addAccountButton.addEventListener('click', () => openDrawer(accountDrawer, addAccountButton, emailInput));
+      overlay.addEventListener('click', () => closeAllDrawers(false));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeAllDrawers(false);
+        }
+      });
+
+      drawers.forEach(({ drawer, trigger }) => {
+        let startY = 0;
+        let startDrawerY = 0;
+        let dragging = false;
+        let lastY = 0;
+        let lastTime = 0;
+        let velocityY = 0;
+
+        const isInteractiveTarget = (target) =>
+          Boolean(target && target.closest('input, textarea, select, button, a, [contenteditable="true"]'));
+
+        const beginDrag = (clientY) => {
+          const state = drawerState.get(drawer);
+          if (!state.isOpen) return;
+
+          stopAnimation(drawer);
+          startY = clientY;
+          startDrawerY = Math.max(0, state.currentY);
+          lastY = clientY;
+          lastTime = performance.now();
+          velocityY = 0;
+          dragging = true;
+          drawer.classList.add('is-dragging');
+        };
+
+        const updateDrag = (clientY) => {
+          if (!dragging) return;
+          const now = performance.now();
+          const dt = Math.max(now - lastTime, 1);
+          const instantVel = ((clientY - lastY) / dt) * 1000;
+          velocityY = velocityY * 0.4 + instantVel * 0.6;
+          lastY = clientY;
+          lastTime = now;
+
+          const rawY = Math.max(0, startDrawerY + (clientY - startY));
+          setDrawerY(drawer, rawY);
+        };
+
+        const endDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          drawer.classList.remove('is-dragging');
+
+          const state = drawerState.get(drawer);
+          const currentY = state.currentY;
+          const drawerHeight = drawer.offsetHeight || 320;
+          const closeThreshold = Math.min(95, drawerHeight * 0.25);
+
+          const shouldClose =
+            currentY > closeThreshold ||
+            (currentY > 18 && velocityY > 380);
+
+          if (shouldClose) {
+            closeSingleDrawer(drawer, trigger, Math.max(velocityY, 320), false);
+          } else {
+            animateSpring(drawer, 0, Math.max(0, velocityY), {
+              stiffness: 380,
+              damping: 39,
+              clampTop: true
+            });
+          }
+        };
+
+        drawer.addEventListener('touchstart', (e) => {
+          if (!e.touches.length || drawer.scrollTop > 0) return;
+          if (isInteractiveTarget(e.target)) return;
+          beginDrag(e.touches[0].clientY);
+        }, { passive: true });
+
+        drawer.addEventListener('touchmove', (e) => {
+          if (!dragging || !e.touches.length) return;
+          if (e.cancelable) e.preventDefault();
+          updateDrag(e.touches[0].clientY);
+        }, { passive: false });
+
+        drawer.addEventListener('touchend', endDrag, { passive: true });
+        drawer.addEventListener('touchcancel', endDrag, { passive: true });
+
+        drawer.addEventListener('mousedown', (e) => {
+          if (e.button !== 0 || drawer.scrollTop > 0) return;
+          if (isInteractiveTarget(e.target)) return;
+          beginDrag(e.clientY);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!dragging) return;
+          updateDrag(e.clientY);
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (!dragging) return;
+          endDrag();
+        });
+      });
+
+      // Settings: API Key & Logout
+      const API_STORAGE_KEY = 'faucet_api_key';
+      const apiKeyInput = document.getElementById('settingsApiKeyInput');
+      const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+      const deleteApiKeyBtn = document.getElementById('deleteApiKeyBtn');
+      const settingsLogoutBtn = document.getElementById('settingsLogoutBtn');
+
+      const syncApiState = () => {
+        apiKeyInput.value = localStorage.getItem(API_STORAGE_KEY) || '';
+      };
+
+      syncApiState();
+
+      saveApiKeyBtn.addEventListener('click', () => {
+        const val = apiKeyInput.value.trim();
+        if (!val) {
+          addLog('error', 'API key cannot be empty.');
+          apiKeyInput.focus();
+          return;
+        }
+        localStorage.setItem(API_STORAGE_KEY, val);
+        addLog('info', 'API key saved.');
+      });
+
+      deleteApiKeyBtn.addEventListener('click', () => {
+        localStorage.removeItem(API_STORAGE_KEY);
+        apiKeyInput.value = '';
+        addLog('warning', 'API key deleted.');
+      });
+
+      settingsLogoutBtn.addEventListener('click', () => {
+        localStorage.removeItem(API_STORAGE_KEY);
+        apiKeyInput.value = '';
+        cardsContainer.innerHTML = '';
+        addLog('info', 'Logged out and cleared active accounts.');
+        closeAllDrawers(false);
+      });
+
+      // Backend API & WebSocket Integration
+      const TOKEN_KEY = 'faucet_auth_token';
+      const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+      let authToken = localStorage.getItem(TOKEN_KEY) || '';
+      let ws = null;
+      let selectedAccountEmail = '';
+
+      const authHeaders = () => ({
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
+      });
+
+      const formatTimerSec = (sec) => {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${mm}:${ss}`;
+      };
+
+      const renderAccounts = (accounts) => {
+        cardsContainer.innerHTML = '';
+        if (!Array.isArray(accounts)) return;
+        accounts.forEach((acc) => {
+          const email = acc.name || '';
+          const display = acc.displayName || email.split('@')[0] || 'Account';
+          const balanceNum = Number(acc.balance) || 0;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'dashboard-card';
+
+          const usernameEl = document.createElement('span');
+          usernameEl.className = 'card-username';
+          usernameEl.textContent = display;
+
+          const balanceEl = document.createElement('span');
+          balanceEl.className = 'card-balance';
+          balanceEl.textContent = `${balanceNum.toFixed(6)}`;
+
+          const timerEl = document.createElement('span');
+          timerEl.className = 'card-timer';
+          const endTs = Date.now() + Math.max(0, Number(acc.timeLeft) || 0) * 1000;
+          timerEl.dataset.end = String(endTs);
+          timerEl.textContent = acc.status && acc.status !== 'LOGGED IN' && !acc.timeLeft
+            ? acc.status
+            : formatTimerSec(acc.timeLeft || 0);
+
+          card.append(usernameEl, balanceEl, timerEl);
+          card.addEventListener('click', () => {
+            selectedAccountEmail = email;
+            document.getElementById('deleteAccountName').textContent = display;
+            openDrawer(deleteAccountDrawer, null);
+          });
+          cardsContainer.appendChild(card);
+        });
+      };
+
+      const connectWebSocket = () => {
+        if (!authToken) return;
+        if (ws) {
+          try { ws.close(); } catch (_) {}
+        }
+        const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsHost = window.location.protocol === 'file:' ? '127.0.0.1:8000' : window.location.host;
+        ws = new WebSocket(`${wsProto}//${wsHost}/ws?token=${encodeURIComponent(authToken)}`);
+
+        ws.onmessage = (event) => {
+          try {
+            const payload = JSON.parse(event.data);
+            if (payload.type === 'state') {
+              renderAccounts(payload.accounts || []);
+              if (Array.isArray(payload.logs) && payload.logs.length) {
+                logs = payload.logs;
+                saveLogs(logs);
+                renderLogs();
+              }
+            }
+          } catch (_) {}
+        };
+
+        ws.onclose = () => {
+          if (authToken) setTimeout(connectWebSocket, 3000);
+        };
+      };
+
+      const fetchAccounts = async () => {
+        if (!authToken) return;
+        try {
+          const res = await fetch(`${API_BASE}/api/accounts`, { headers: authHeaders() });
+          if (res.status === 401) {
+            authToken = '';
+            localStorage.removeItem(TOKEN_KEY);
+            return;
+          }
+          const data = await res.json();
+          if (Array.isArray(data.accounts)) renderAccounts(data.accounts);
+          if (Array.isArray(data.logs) && data.logs.length) {
+            logs = data.logs;
+            saveLogs(logs);
+            renderLogs();
+          }
+        } catch (err) {
+          addLog('error', 'Server bilan ulanishda xatolik', {
+            details: String(err),
+            source: 'API',
+            tip: 'main.py FastAPI server ishlayotganini tekshiring.'
+          });
+        }
+      };
+
+      if (authToken) {
+        fetchAccounts();
+        connectWebSocket();
+      }
+
+      // Live countdown tick
+      setInterval(() => {
+        cardsContainer.querySelectorAll('.dashboard-card .card-timer').forEach((timer) => {
+          const end = Number(timer.dataset.end);
+          if (!end || isNaN(end)) return;
+          const remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+          if (remaining > 0 || /^\d{2}:\d{2}$/.test(timer.textContent)) {
+            timer.textContent = formatTimerSec(remaining);
+          }
+        });
+      }, 1000);
+
+      document.getElementById('cancelAccountAdd').addEventListener('click', () => closeAllDrawers(false));
+
+      document.getElementById('confirmAccountAdd').addEventListener('click', async () => {
+        const emailVal = emailInput.value.trim();
+        const passwordVal = passwordInput.value.trim();
+        const apiKeyVal = (localStorage.getItem(API_STORAGE_KEY) || apiKeyInput.value || '').trim();
+
+        if (!emailVal || !passwordVal) {
+          addLog('error', 'Email va parol kiritilishi shart.', { source: 'Add Account' });
+          emailInput.focus();
+          return;
+        }
+        if (!apiKeyVal) {
+          addLog('error', "Avval Settings bo'limidan API key kiriting.", {
+            source: 'Settings',
+            tip: 'Chap tepa Settings tugmasini bosib captcha API kalitni saqlang.'
+          });
+          openDrawer(settingsDrawer, settingsTrigger, apiKeyInput);
+          return;
+        }
+
+        if (authToken) {
+          try {
+            const res = await fetch(`${API_BASE}/api/accounts`, {
+              method: 'POST',
+              headers: authHeaders(),
+              body: JSON.stringify({ name: emailVal, password: passwordVal, api_key: apiKeyVal })
+            });
+            const data = await res.json();
+            if (!data.ok) {
+              addLog('error', data.error || "Akkaunt qo'shishda xatolik", { source: 'API' });
+              return;
+            }
+          } catch (err) {
+            addLog('error', "Serverga ulanib bo'lmadi", { details: String(err), source: 'API' });
+            return;
+          }
+        } else {
+          addLog('success', `Account added: ${emailVal}`, { source: 'Local' });
+          renderAccounts([{ name: emailVal, displayName: emailVal.split('@')[0], balance: 0, timeLeft: 3600, status: 'LOGGED IN' }]);
+        }
+
+        emailInput.value = '';
+        passwordInput.value = '';
+        closeAllDrawers(false);
+      });
+
+      document.getElementById('cancelAccountDelete').addEventListener('click', () => closeAllDrawers(false));
+      document.getElementById('confirmAccountDelete').addEventListener('click', async () => {
+        if (!selectedAccountEmail) {
+          closeAllDrawers(false);
+          return;
+        }
+        const target = selectedAccountEmail;
+        selectedAccountEmail = '';
+
+        if (authToken) {
+          try {
+            const res = await fetch(`${API_BASE}/api/accounts/delete`, {
+              method: 'POST',
+              headers: authHeaders(),
+              body: JSON.stringify({ name: target })
+            });
+            const data = await res.json();
+            if (!data.ok) {
+              addLog('error', data.error || "Akkaunt o'chirishda xatolik", { source: 'API' });
+            }
+          } catch (err) {
+            addLog('error', 'Server bilan ulanishda xatolik', { details: String(err), source: 'API' });
+          }
+        } else {
+          addLog('warning', `Account deleted: ${target}`, { source: 'Local' });
+        }
+        closeAllDrawers(false);
+      });
+
+      const isInputField = (el) => Boolean(el && el.closest('input, textarea, [contenteditable="true"]'));
+      document.addEventListener('paste', (e) => {
+        if (isInputField(e.target)) {
+          e.stopPropagation();
+        }
+      }, true);
+    })();
+  </script>
+</body>
+</html>
